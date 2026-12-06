@@ -50,10 +50,20 @@ function generate(ctx,model) {
       }
       case "action": {
         replace(f.start,f.nameToken.start,"export effect function ")
-        const scope=f.params.filter(p=>model.entities.get(p.type)?.scoped).map(p=>p.name)
-        const policy=q({accepted:f.accepted,event:f.event,after:f.after})
-        replace(f.paramEnd,f.open.end," { return try __pv.guard("+policy+", ["+scope.join(", ")+"], effect {")
-        replace(f.close.start,f.close.end,"}) }")
+        const entities=f.params.filter(p=>model.entities.has(p.type))
+        const scope=entities.filter(p=>model.entities.get(p.type).scoped).map(p=>p.name)
+        const rows="["+scope.join(", ")+"]"
+        const targets="["+entities.map(p=>"{entity:"+q(p.type)+",row:"+p.name+"}").join(",")+"]"
+        const snapshots=entities.map(p=>p.name+" = {..."+p.name+"}; ").join("")
+        const needsIdentity=f.auth!==null || scope.length>0
+        const audit={event:f.event,after:f.after}
+        let call
+        if (f.event!==null) call=needsIdentity
+          ? "__pv.guard("+q({...audit,accepted:f.accepted})+", "+rows+", "+targets+", "
+          : "__pv.guardPublic("+q(audit)+", "+targets+", "
+        else if (needsIdentity) call="__pv.guardUnaudited("+q(f.accepted)+", "+rows+", "
+        replace(f.paramEnd,f.open.end," { "+snapshots+(call?"return try "+call+"effect {":""))
+        if (call) replace(f.close.start,f.close.end,"}) }")
         break
       }
     }

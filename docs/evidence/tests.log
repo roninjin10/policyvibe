@@ -1,0 +1,45 @@
+$ node --test --test-reporter=spec test/compiler.test.mjs test/consumer.test.mjs test/runtime.test.mjs
+✔ VIP-84 copied spans reconstruct original text in billing (73.909575ms)
+✔ VIP-84 copied spans reconstruct original text in healthcare (13.790642ms)
+✔ ordinary Vibe syntax and contextual identifiers survive byte-for-byte (7.832557ms)
+✔ compiler rejects pii-console-leak at original position (8.187548ms)
+✔ compiler rejects pii-template-leak at original position (2.560372ms)
+✔ compiler rejects pii-destructure-leak at original position (2.268712ms)
+✔ compiler rejects pii-object-leak at original position (1.910272ms)
+✔ compiler rejects pii-response at original position (0.86923ms)
+✔ compiler rejects secret-return-leak at original position (2.811003ms)
+✔ compiler rejects cross-tenant-read at original position (1.313331ms)
+✔ compiler rejects unscoped-store at original position (1.041741ms)
+✔ compiler rejects type-error-in-body at original position (926.956825ms)
+✔ compiler rejects missing-requires at original position (1.567782ms)
+✔ compiler rejects missing-audited at original position (1.073781ms)
+✔ compiler rejects unknown-role at original position (1.06311ms)
+✔ compiler rejects phi-webhook at original position (0.89778ms)
+✔ compiler rejects secret-vault at original position (0.902191ms)
+✔ the matrix includes transitive permissions and scoped targets (15.665834ms)
+✔ role cycles and duplicate policy clauses are rejected (5.712495ms)
+✔ declared sink accepts wrapped PII, rejects wrapped secrets (2.227402ms)
+✔ stock TypeScript checks success, error, environment, ID and redaction contracts (2282.916877ms)
+✔ an ordinary TypeScript host runs the emitted action (19.384526ms)
+✔ distribution contains Vibe consumer sidecars and source maps to the policy source (1.533711ms)
+✔ inherited capability authorizes a same-tenant refund; intent is durable before payment (10.006829ms)
+✔ Forbidden prevents all business effects (0.849101ms)
+✔ CrossTenantAccess prevents all business effects (0.60063ms)
+✔ Unauthenticated prevents all business effects (0.416781ms)
+✔ audit failure before refund fails closed (0.460201ms)
+✔ audit defect before refund fails closed (0.34649ms)
+✔ an after-audit failure is typed and preserves the successful intent (1.030131ms)
+✔ a failed business operation leaves an intent and sends no completion (0.6961ms)
+✔ schema decoding wraps PII and the receipt exposes only a constant mask (2.424752ms)
+✔ repository receives caller tenant and checks the result (0.79767ms)
+✔ every scoped argument is checked before the pharmacy is called (3.030723ms)
+✔ explicit public and unaudited status needs no services (0.301451ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2761.107337
+[exit 0]

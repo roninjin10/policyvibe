@@ -1,0 +1,432 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "file": "examples/billing.policy",
+      "tenant": "Tenant",
+      "roles": [
+        {
+          "name": "BillingRefund",
+          "line": 2,
+          "inherits": [],
+          "grants": [
+            "billing.refund"
+          ],
+          "effective": [
+            "BillingRefund",
+            "billing.refund"
+          ]
+        },
+        {
+          "name": "SupportRead",
+          "line": 3,
+          "inherits": [],
+          "grants": [
+            "receipt.read"
+          ],
+          "effective": [
+            "SupportRead",
+            "receipt.read"
+          ]
+        },
+        {
+          "name": "Admin",
+          "line": 4,
+          "inherits": [
+            "BillingRefund",
+            "SupportRead"
+          ],
+          "grants": [],
+          "effective": [
+            "Admin",
+            "BillingRefund",
+            "billing.refund",
+            "SupportRead",
+            "receipt.read"
+          ]
+        }
+      ],
+      "entities": [
+        {
+          "name": "Invoice",
+          "line": 6,
+          "boundary": "tenant",
+          "fields": [
+            {
+              "name": "id",
+              "type": "InvoiceId",
+              "classification": "public",
+              "generated": true
+            },
+            {
+              "name": "tenantId",
+              "type": "TenantId",
+              "classification": "public",
+              "generated": true
+            },
+            {
+              "name": "amountCents",
+              "type": "number",
+              "classification": "public",
+              "line": 7
+            },
+            {
+              "name": "currency",
+              "type": "string",
+              "classification": "public",
+              "line": 8
+            },
+            {
+              "name": "customerEmail",
+              "type": "string",
+              "classification": "pii",
+              "line": 9
+            },
+            {
+              "name": "cardToken",
+              "type": "string",
+              "classification": "secret",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "name": "Customer",
+          "line": 12,
+          "boundary": "tenant",
+          "fields": [
+            {
+              "name": "id",
+              "type": "CustomerId",
+              "classification": "public",
+              "generated": true
+            },
+            {
+              "name": "tenantId",
+              "type": "TenantId",
+              "classification": "public",
+              "generated": true
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "classification": "pii",
+              "line": 13
+            },
+            {
+              "name": "displayId",
+              "type": "string",
+              "classification": "public",
+              "line": 14
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "name": "refundInvoice",
+          "line": 26,
+          "requires": "billing.refund",
+          "acceptedRoles": [
+            "BillingRefund",
+            "Admin"
+          ],
+          "tenantParameters": [
+            "invoice"
+          ],
+          "auditEvent": "invoice.refund",
+          "auditPhases": [
+            "before",
+            "after"
+          ]
+        },
+        {
+          "name": "exportReceipt",
+          "line": 34,
+          "requires": "SupportRead",
+          "acceptedRoles": [
+            "SupportRead",
+            "Admin"
+          ],
+          "tenantParameters": [
+            "invoice"
+          ],
+          "auditEvent": "invoice.receipt",
+          "auditPhases": [
+            "before"
+          ]
+        },
+        {
+          "name": "billingStatus",
+          "line": 39,
+          "requires": null,
+          "acceptedRoles": null,
+          "tenantParameters": [],
+          "auditEvent": null,
+          "auditPhases": [],
+          "exceptionReason": "Service status contains no account data"
+        }
+      ],
+      "sinks": [
+        {
+          "name": "Console.log",
+          "line": 17,
+          "mode": "rejects",
+          "labels": [
+            "pii",
+            "phi",
+            "secret"
+          ]
+        },
+        {
+          "name": "Webhook.send",
+          "line": 18,
+          "mode": "rejects",
+          "labels": [
+            "pii",
+            "phi",
+            "secret"
+          ]
+        },
+        {
+          "name": "EncryptedVault.write",
+          "line": 19,
+          "mode": "allows",
+          "labels": [
+            "pii",
+            "phi"
+          ]
+        }
+      ],
+      "redactors": [
+        {
+          "name": "maskEmail",
+          "line": 20,
+          "from": "pii",
+          "to": "public",
+          "strategy": "constant mask"
+        }
+      ]
+    },
+    {
+      "file": "examples/healthcare.policy",
+      "tenant": "Practice",
+      "roles": [
+        {
+          "name": "Clinician",
+          "line": 2,
+          "inherits": [],
+          "grants": [
+            "chart.read",
+            "prescription.write"
+          ],
+          "effective": [
+            "Clinician",
+            "chart.read",
+            "prescription.write"
+          ]
+        },
+        {
+          "name": "Billing",
+          "line": 3,
+          "inherits": [],
+          "grants": [
+            "claim.read"
+          ],
+          "effective": [
+            "Billing",
+            "claim.read"
+          ]
+        },
+        {
+          "name": "MedicalDirector",
+          "line": 4,
+          "inherits": [
+            "Clinician"
+          ],
+          "grants": [],
+          "effective": [
+            "MedicalDirector",
+            "Clinician",
+            "chart.read",
+            "prescription.write"
+          ]
+        }
+      ],
+      "entities": [
+        {
+          "name": "PatientChart",
+          "line": 6,
+          "boundary": "tenant",
+          "fields": [
+            {
+              "name": "id",
+              "type": "PatientChartId",
+              "classification": "public",
+              "generated": true
+            },
+            {
+              "name": "tenantId",
+              "type": "PracticeId",
+              "classification": "public",
+              "generated": true
+            },
+            {
+              "name": "diagnosis",
+              "type": "string",
+              "classification": "phi",
+              "line": 7
+            },
+            {
+              "name": "patientName",
+              "type": "string",
+              "classification": "pii",
+              "line": 8
+            },
+            {
+              "name": "visitCount",
+              "type": "number",
+              "classification": "public",
+              "line": 9
+            }
+          ]
+        },
+        {
+          "name": "Prescription",
+          "line": 11,
+          "boundary": "tenant",
+          "fields": [
+            {
+              "name": "id",
+              "type": "PrescriptionId",
+              "classification": "public",
+              "generated": true
+            },
+            {
+              "name": "tenantId",
+              "type": "PracticeId",
+              "classification": "public",
+              "generated": true
+            },
+            {
+              "name": "medication",
+              "type": "string",
+              "classification": "phi",
+              "line": 12
+            },
+            {
+              "name": "dispensingToken",
+              "type": "string",
+              "classification": "secret",
+              "line": 13
+            },
+            {
+              "name": "refills",
+              "type": "number",
+              "classification": "public",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "name": "Formulary",
+          "line": 16,
+          "boundary": "global",
+          "fields": [
+            {
+              "name": "id",
+              "type": "FormularyId",
+              "classification": "public",
+              "generated": true
+            },
+            {
+              "name": "revision",
+              "type": "number",
+              "classification": "public",
+              "line": 17
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "name": "viewChart",
+          "line": 27,
+          "requires": "chart.read",
+          "acceptedRoles": [
+            "Clinician",
+            "MedicalDirector"
+          ],
+          "tenantParameters": [
+            "chart"
+          ],
+          "auditEvent": "chart.view",
+          "auditPhases": [
+            "before"
+          ]
+        },
+        {
+          "name": "renewPrescription",
+          "line": 31,
+          "requires": "prescription.write",
+          "acceptedRoles": [
+            "Clinician",
+            "MedicalDirector"
+          ],
+          "tenantParameters": [
+            "chart",
+            "rx"
+          ],
+          "auditEvent": "prescription.renew",
+          "auditPhases": [
+            "before",
+            "after"
+          ]
+        },
+        {
+          "name": "claimSummary",
+          "line": 38,
+          "requires": "Billing",
+          "acceptedRoles": [
+            "Billing"
+          ],
+          "tenantParameters": [
+            "chart"
+          ],
+          "auditEvent": "claim.summary",
+          "auditPhases": [
+            "before"
+          ]
+        }
+      ],
+      "sinks": [
+        {
+          "name": "Console.log",
+          "line": 20,
+          "mode": "rejects",
+          "labels": [
+            "pii",
+            "phi",
+            "secret"
+          ]
+        }
+      ],
+      "redactors": [
+        {
+          "name": "hideDiagnosis",
+          "line": 21,
+          "from": "phi",
+          "to": "public",
+          "strategy": "constant mask"
+        },
+        {
+          "name": "hideMedication",
+          "line": 22,
+          "from": "phi",
+          "to": "public",
+          "strategy": "constant mask"
+        }
+      ]
+    }
+  ]
+}

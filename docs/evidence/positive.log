@@ -1,0 +1,8 @@
+$ node bin/policyvibe.mjs check examples/billing.policy examples/healthcare.policy
+checked examples/billing.policy
+checked examples/healthcare.policy
+[exit 0]
+$ node bin/policyvibe.mjs build examples/billing.policy examples/healthcare.policy
+.policyvibe/js/examples/billing.policy.js
+.policyvibe/js/examples/healthcare.policy.js
+[exit 0]

@@ -1,4 +1,4 @@
-import { Context, Data, Effect, Redacted } from "effect"
+import { Clock, Context, Data, Effect, Option, Redacted } from "effect"
 
 export class Forbidden extends Data.TaggedError("Forbidden")<{}> {}
 export class CrossTenantAccess extends Data.TaggedError("CrossTenantAccess")<{}> {}
@@ -15,6 +15,9 @@ export interface Actor {
 export class Identity extends Context.Service<Identity, { readonly actor: Actor | null }>()("policyvibe/Identity") {}
 export interface AuditEntry {
   readonly event: string
+  readonly operationId: string
+  readonly timestampMillis: number
+  readonly targets: readonly { readonly entity: string; readonly id: Redacted.Redacted<string> }[]
   readonly phase: Phase
   readonly subject: Redacted.Redacted<string> | null
   readonly tenant: Redacted.Redacted<string> | null
@@ -22,42 +25,56 @@ export interface AuditEntry {
 export class AuditLog extends Context.Service<AuditLog, {
   readonly append: (entry: AuditEntry) => Effect.Effect<void, unknown>
 }>()("policyvibe/AuditLog") {}
-export interface Policy {
-  readonly accepted: readonly string[] | null
-  readonly event: string | null
-  readonly after: boolean
+interface Target {
+  readonly entity: string
+  readonly row: { readonly id: string; readonly tenantId?: string }
 }
+interface AuditPolicy { readonly event: string; readonly after: boolean }
 
-function audit(event: string, phase: Phase, actor: Actor | null) {
-  return Effect.gen(function* () {
-    const log = yield* AuditLog
-    const entry: AuditEntry = Object.freeze({ event, phase,
-      subject: actor ? Redacted.make(actor.subject) : null,
-      tenant: actor ? Redacted.make(actor.tenantId) : null })
-    yield* Effect.suspend(() => log.append(entry)).pipe(
-      Effect.catchCause(() => Effect.fail(new AuditFailure({ phase }))))
-  })
-}
-
-export function guard<A, E, R>(policy: Policy, records: readonly { readonly tenantId: string }[], body: Effect.Effect<A, E, R>) {
+function authorize(accepted: readonly string[] | null, scoped: readonly { readonly tenantId: string }[]) {
   return Effect.gen(function* () {
     const { actor } = yield* Identity
-    if (policy.accepted !== null || records.length > 0) {
-      if (!actor || !actor.tenantId || !actor.subject) return yield* Effect.fail(new Unauthenticated())
-      if (policy.accepted && !actor.roles.some(role => policy.accepted!.includes(role)))
-        return yield* Effect.fail(new Forbidden())
-      if (records.some(record => record.tenantId !== actor.tenantId))
-        return yield* Effect.fail(new CrossTenantAccess())
+    if (!actor?.subject || !actor.tenantId) return yield* Effect.fail(new Unauthenticated())
+    if (accepted && !actor.roles.some(role => accepted.includes(role))) return yield* Effect.fail(new Forbidden())
+    if (scoped.some(row => row.tenantId !== actor.tenantId)) return yield* Effect.fail(new CrossTenantAccess())
+    return actor
+  })
+}
+function withAudit<A,E,R>(policy: AuditPolicy, actor: Actor | null, targets: readonly Target[], body: Effect.Effect<A,E,R>) {
+  return Effect.gen(function* () {
+    const log = yield* AuditLog
+    const envelope = {
+      event: policy.event, operationId: globalThis.crypto.randomUUID(),
+      subject: actor ? Redacted.make(actor.subject) : null,
+      tenant: actor ? Redacted.make(actor.tenantId) : null,
+      targets: Object.freeze(targets.map(({entity,row}) => Object.freeze({entity,id:Redacted.make(row.id)})))
     }
-    if (policy.event !== null) yield* audit(policy.event, "before", actor)
+    function append(phase: Phase) {
+      return Effect.gen(function* () {
+        const timestampMillis = yield* Clock.currentTimeMillis
+        const entry: AuditEntry = Object.freeze({...envelope, phase, timestampMillis})
+        yield* Effect.suspend(() => log.append(entry)).pipe(
+          Effect.catchCause(() => Effect.fail(new AuditFailure({ phase }))))
+      })
+    }
+    yield* append("before")
     const result = yield* body
-    if (policy.event !== null && policy.after) yield* audit(policy.event, "after", actor)
+    if (policy.after) yield* append("after")
     return result
   })
 }
-
+export function guard<A,E,R>(policy: AuditPolicy & { readonly accepted: readonly string[] | null },
+  rows: readonly {readonly tenantId:string}[], targets: readonly Target[], body: Effect.Effect<A,E,R>) {
+  return Effect.flatMap(authorize(policy.accepted,rows), actor=>withAudit(policy,actor,targets,body))
+}
+export function guardPublic<A,E,R>(policy: AuditPolicy, targets: readonly Target[], body: Effect.Effect<A,E,R>) {
+  return Effect.flatMap(Effect.serviceOption(Identity), identity=>withAudit(policy,Option.getOrNull(identity)?.actor ?? null,targets,body))
+}
+export function guardUnaudited<A,E,R>(accepted: readonly string[] | null, rows: readonly {readonly tenantId:string}[], body: Effect.Effect<A,E,R>) {
+  return Effect.flatMap(authorize(accepted,rows),()=>body)
+}
 // The adapter always receives the authenticated tenant. Check its output too.
-export function scopedRead<Id, Row extends { readonly tenantId: string }, E, R>(
+export function scopedRead<Id, Row extends { readonly tenantId: string; readonly id: Id }, E, R>(
   read: (tenant: string, id: Id) => Effect.Effect<Row, E, R>, id: Id
 ) {
   return Effect.gen(function* () {
@@ -65,6 +82,7 @@ export function scopedRead<Id, Row extends { readonly tenantId: string }, E, R>(
     if (!actor?.subject || !actor.tenantId) return yield* Effect.fail(new Unauthenticated())
     const row = yield* read(actor.tenantId, id)
     if (row.tenantId !== actor.tenantId) return yield* Effect.fail(new CrossTenantAccess())
+    if (row.id !== id) return yield* Effect.fail(new RecordUnavailable())
     return row
   })
 }

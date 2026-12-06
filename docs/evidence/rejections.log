@@ -1,0 +1,56 @@
+$ node bin/policyvibe.mjs check test/fixtures/bad-pii-console-leak.policy
+test/fixtures/bad-pii-console-leak.policy:6:19 - PV2001 @pii would reach Console.log. Select public fields or apply a declared redactor.
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-pii-template-leak.policy
+test/fixtures/bad-pii-template-leak.policy:7:19 - PV2001 @pii would reach Console.log. Select public fields or apply a declared redactor.
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-pii-destructure-leak.policy
+test/fixtures/bad-pii-destructure-leak.policy:7:19 - PV2001 @pii would reach Console.log. Select public fields or apply a declared redactor.
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-pii-object-leak.policy
+test/fixtures/bad-pii-object-leak.policy:7:19 - PV2001 @pii would reach Console.log. Select public fields or apply a declared redactor.
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-pii-response.policy
+test/fixtures/bad-pii-response.policy:6:10 - PV2001 @pii would reach the action response. Select public fields or apply a declared redactor.
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-secret-return-leak.policy
+test/fixtures/bad-secret-return-leak.policy:7:10 - PV2002 @secret would reach the action response. Select public fields or apply a declared redactor.
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-cross-tenant-read.policy
+test/fixtures/bad-cross-tenant-read.policy:6:19 - PV1004 The loader takes only the record ID. Identity supplies the tenant.
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-unscoped-store.policy
+test/fixtures/bad-unscoped-store.policy:6:24 - PV1004 Use the tenant-checked loader instead of accessing InvoiceStore
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-type-error-in-body.policy
+test/fixtures/bad-type-error-in-body.policy:6:9: error TS2322: Type 'string' is not assignable to type 'number'.
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-missing-requires.policy
+test/fixtures/bad-missing-requires.policy:5:1 - PV1001 Declare requires role or public
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-missing-audited.policy
+test/fixtures/bad-missing-audited.policy:5:1 - PV1002 Declare audited as or unaudited reason
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-unknown-role.policy
+test/fixtures/bad-unknown-role.policy:5:1 - PV1003 Unknown role or capability Stranger
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-phi-webhook.policy
+test/fixtures/bad-phi-webhook.policy:6:16 - PV2001 @phi would reach Webhook.send. Select public fields or apply a declared redactor.
+[exit 1]
+
+$ node bin/policyvibe.mjs check test/fixtures/bad-secret-vault.policy
+test/fixtures/bad-secret-vault.policy:6:24 - PV2001 @secret would reach EncryptedVault.write. Select public fields or apply a declared redactor.
+[exit 1]
+

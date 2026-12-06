@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Check policies with Vibe 0.0.16
+        run: node bin/policyvibe.mjs check examples/*.policy
+      - name: Verify compiler, emitted runtime and stock TypeScript consumer
+        run: npm test
+      - name: Reproduce CLI evidence and check matrix drift
+        run: |
+          npm run evidence
+          git diff --exit-code -- docs/evidence/matrix.json docs/evidence/matrix.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: policy-evidence
+          path: docs/evidence/
