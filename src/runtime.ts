@@ -4,7 +4,7 @@ export class Forbidden extends Data.TaggedError("Forbidden")<{}> {}
 export class CrossTenantAccess extends Data.TaggedError("CrossTenantAccess")<{}> {}
 export class Unauthenticated extends Data.TaggedError("Unauthenticated")<{}> {}
 export class RecordUnavailable extends Data.TaggedError("RecordUnavailable")<{}> {}
-export class AuditFailure extends Data.TaggedError("AuditFailure")<{ readonly phase: Phase }> {}
+export class AuditFailure extends Data.TaggedError("AuditFailure")<{ readonly phase: Phase; readonly operationId: string; readonly event: string }> {}
 export type Classification = "public" | "pii" | "phi" | "secret"
 export type Phase = "before" | "after"
 export interface Actor {
@@ -54,7 +54,7 @@ function withAudit<A,E,R>(policy: AuditPolicy, actor: Actor | null, targets: rea
         const timestampMillis = yield* Clock.currentTimeMillis
         const entry: AuditEntry = Object.freeze({...envelope, phase, timestampMillis})
         yield* Effect.suspend(() => log.append(entry)).pipe(
-          Effect.catchCause(() => Effect.fail(new AuditFailure({ phase }))))
+          Effect.catchCause(() => Effect.fail(new AuditFailure({ phase, operationId: envelope.operationId, event: policy.event }))))
       })
     }
     yield* append("before")

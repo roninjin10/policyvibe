@@ -88,3 +88,16 @@ test("every scoped argument is checked before the pharmacy is called",async()=>{
 test("explicit public and unaudited status needs no services",async()=>{
   assert.equal(await Effect.runPromise(billing.billingStatus()),"ready")
 })
+test("an action can load by branded ID under the caller's tenant",async()=>{
+  const c=context()
+  const result=await c.run(billing.lookupReceipt(invoice.id).pipe(Effect.provideService(billing.InvoiceStore,{
+    read:(tenant,id)=>tenant===admin.tenantId && id===invoice.id ? Effect.succeed(invoice) : Effect.die("wrong query")
+  })))
+  assert.deepEqual(result.success,{amountCents:4900,recipient:"[REDACTED]"})
+  assert.equal(c.entries[0].event,"receipt.lookup")
+})
+test("tenant brand and schema reject empty identifiers",()=>{
+  assert.ok(billing.TenantId.is("north"))
+  assert.ok(!billing.TenantId.is(""))
+  assert.throws(()=>Schema.decodeUnknownSync(billing.Invoice)({id:"",tenantId:"",currency:"USD",amountCents:1,customerEmail:"x",cardToken:"y"}))
+})

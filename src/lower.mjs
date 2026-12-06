@@ -10,16 +10,16 @@ function generate(ctx,model) {
     edits.push({start,end,text:newlines.join("")+text})
   }
   const tenantId=model.tenant+"Id"
-  const brandDecl=id=>"export brand "+id+" = string; const __pv"+id+"Schema = Schema.declare((u: unknown): u is "+id+' => typeof u === "string" && u.length > 0); '
+  const brandDecl=(id,refined=false)=>"export brand "+id+" = string"+(refined?' where (s) => typeof s === "string" && s.length > 0':"")+"; const __pv"+id+"Schema = Schema.declare((u: unknown): u is "+id+' => typeof u === "string" && u.length > 0); '
   if (forms.length) {
     const implicit = !forms.some(f=>f.kind==="tenant") && forms.some(f=>f.kind==="entity" && f.scoped)
-    replace(forms[0].start,forms[0].start,'import * as __pv from "policyvibe/runtime"; '+(implicit?brandDecl(tenantId):""))
+    replace(forms[0].start,forms[0].start,'import * as __pv from "policyvibe/runtime"; '+(implicit?brandDecl(tenantId,true):""))
   }
   for (const f of forms) {
     const n=f.name
     switch(f.kind) {
       case "tenant":
-        replace(f.start,f.end,brandDecl(n+"Id")); break
+        replace(f.start,f.end,brandDecl(n+"Id",true)); break
       case "role":
         replace(f.start,f.end,"export const "+n+" = "+q({name:n,inherits:f.parents,permissions:[...model.ancestors.get(n)].filter(v=>!model.roles.has(v))})+" as const;"); break
       case "sink":
@@ -55,7 +55,7 @@ function generate(ctx,model) {
         const rows="["+scope.join(", ")+"]"
         const targets="["+entities.map(p=>"{entity:"+q(p.type)+",row:"+p.name+"}").join(",")+"]"
         const snapshots=entities.map(p=>p.name+" = {..."+p.name+"}; ").join("")
-        const needsIdentity=f.auth!==null || scope.length>0
+        const needsIdentity=f.auth!==null || scope.length>0 || f.scopedLoads.length>0
         const audit={event:f.event,after:f.after}
         let call
         if (f.event!==null) call=needsIdentity
@@ -102,7 +102,7 @@ export function inspect(input) {
         {name:"id",type:f.name+"Id",classification:"public",generated:true},
         ...(f.scoped?[{name:"tenantId",type:model.tenant+"Id",classification:"public",generated:true}]:[]),
         ...f.fields.map(({name,type,classification,start})=>({name,type,classification,line:ctx.loc(start).line}))]}); break
-      case "action": matrix.actions.push({...at,requires:f.auth,acceptedRoles:f.accepted,tenantParameters:f.params.filter(p=>model.entities.get(p.type)?.scoped).map(p=>p.name),auditEvent:f.event,auditPhases:f.event ? (f.after?["before","after"]:["before"]):[],exceptionReason:f.reason}); break
+      case "action": matrix.actions.push({...at,requires:f.auth,acceptedRoles:f.accepted,scopedLoads:f.scopedLoads,tenantParameters:f.params.filter(p=>model.entities.get(p.type)?.scoped).map(p=>p.name),auditEvent:f.event,auditPhases:f.event ? (f.after?["before","after"]:["before"]):[],exceptionReason:f.reason}); break
       case "sink": matrix.sinks.push({...at,mode:f.mode,labels:f.labels}); break
       case "redact": matrix.redactors.push({...at,from:f.label,to:"public",strategy:"constant mask"}); break
     }

@@ -6,8 +6,8 @@ export function markdown(modules) {
   const blocks=["# PolicyVibe security matrix"]
   for (const m of modules) {
     blocks.push("## "+cell(m.file), "Tenant identity uses `"+cell(m.tenant)+"Id`.")
-    blocks.push("### Actions",table(["Action","Line","Requires","Accepted roles","Tenant-checked parameters","Audit event","Phases / exception"],
-      m.actions.map(a=>[a.name,a.line,a.requires ?? "public",a.acceptedRoles?.join(", "),a.tenantParameters.join(", ") || "—",a.auditEvent,a.exceptionReason ?? a.auditPhases.join(", ")])))
+    blocks.push("### Actions",table(["Action","Line","Requires","Accepted roles","Tenant-checked parameters","Scoped loads","Audit event","Phases / exception"],
+      m.actions.map(a=>[a.name,a.line,a.requires ?? "public",a.acceptedRoles?.join(", "),a.tenantParameters.join(", ") || "—",a.scopedLoads.map(r=>r.entity+" (L"+r.line+")").join(", ") || "—",a.auditEvent,a.exceptionReason ?? a.auditPhases.join(", ")])))
     blocks.push("### Classified inventory",table(["Entity","Boundary","Field","Type","Classification","Line"],
       m.entities.flatMap(e=>e.fields.map(f=>[e.name,e.boundary,f.name,f.type,"@"+f.classification,f.line ?? e.line]))))
     blocks.push("### Roles",table(["Role","Parents","Effective roles and capabilities"],m.roles.map(r=>[r.name,r.inherits.join(", "),r.effective.join(", ")])))

@@ -39,3 +39,8 @@ action exportReceipt(invoice: Invoice) requires role "SupportRead" audited as "i
 action billingStatus() public unaudited reason "Service status contains no account data" {
   return "ready"
 }
+
+action lookupReceipt(id: InvoiceId) requires role "receipt.read" audited as "receipt.lookup" {
+  const invoice = try loadInvoice(id)
+  return { amountCents: invoice.amountCents, recipient: maskEmail(invoice.customerEmail) }
+}

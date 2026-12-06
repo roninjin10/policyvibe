@@ -6,11 +6,12 @@ Tenant identity uses `TenantId`.
 
 ### Actions
 
-| Action | Line | Requires | Accepted roles | Tenant-checked parameters | Audit event | Phases / exception |
-| --- | --- | --- | --- | --- | --- | --- |
-| refundInvoice | 26 | billing.refund | BillingRefund, Admin | invoice | invoice.refund | before, after |
-| exportReceipt | 34 | SupportRead | SupportRead, Admin | invoice | invoice.receipt | before |
-| billingStatus | 39 | public | — | — | — | Service status contains no account data |
+| Action | Line | Requires | Accepted roles | Tenant-checked parameters | Scoped loads | Audit event | Phases / exception |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| refundInvoice | 26 | billing.refund | BillingRefund, Admin | invoice | — | invoice.refund | before, after |
+| exportReceipt | 34 | SupportRead | SupportRead, Admin | invoice | — | invoice.receipt | before |
+| billingStatus | 39 | public | — | — | — | — | Service status contains no account data |
+| lookupReceipt | 43 | receipt.read | SupportRead, Admin | — | Invoice (L44) | receipt.lookup | before |
 
 ### Classified inventory
 
@@ -55,11 +56,11 @@ Tenant identity uses `PracticeId`.
 
 ### Actions
 
-| Action | Line | Requires | Accepted roles | Tenant-checked parameters | Audit event | Phases / exception |
-| --- | --- | --- | --- | --- | --- | --- |
-| viewChart | 27 | chart.read | Clinician, MedicalDirector | chart | chart.view | before |
-| renewPrescription | 31 | prescription.write | Clinician, MedicalDirector | chart, rx | prescription.renew | before, after |
-| claimSummary | 38 | Billing | Billing | chart | claim.summary | before |
+| Action | Line | Requires | Accepted roles | Tenant-checked parameters | Scoped loads | Audit event | Phases / exception |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| viewChart | 27 | chart.read | Clinician, MedicalDirector | chart | — | chart.view | before |
+| renewPrescription | 31 | prescription.write | Clinician, MedicalDirector | chart, rx | — | prescription.renew | before, after |
+| claimSummary | 38 | Billing | Billing | chart | — | claim.summary | before |
 
 ### Classified inventory
 

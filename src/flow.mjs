@@ -11,7 +11,7 @@ function union(...xs) {
   if (values.length === 1) return values[0]
   return {tags:[...new Set(values.flatMap(x => x.tags))], fields:new Map()}
 }
-const select = (value, name) => value.fields.get(name) ?? value
+
 const unwrap = node => ts.isParenthesizedExpression(node) || ts.isAsExpression(node) ||
   ts.isTypeAssertionExpression(node) || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node)
 const primitives = new Set(["string","number","boolean","bigint"])
@@ -80,6 +80,13 @@ export function policyModel(ctx) {
 // Bindings containing policy data are immutable. Unknown calls are output boundaries.
 export function checkBody(ctx,model,a) {
   const {entities,redactors,sinks} = model
+  a.scopedLoads=[]
+  const classifiedNames=new Map()
+  for (const e of entities.values()) for (const f of e.fields) if (f.classification!=="public")
+    classifiedNames.set(f.name,union(classifiedNames.get(f.name),classified(f.classification)))
+  function select(value,name) {
+    return value.fields.get(name) ?? union(value,classifiedNames.get(name))
+  }
   const offset = a.open.end, body = ctx.source.slice(offset,a.close.start)
   const {tokens:toks,catchBindings,file}=bodyView(body)
   const env = new Map(a.params.map(p => [p.name,entities.get(p.type)?.shape ?? clean]))
@@ -98,7 +105,7 @@ export function checkBody(ctx,model,a) {
     ctx.report(offset+t.start,"PV1004","Use the tenant-checked loader instead of accessing " + t.text)
   if (file.parseDiagnostics.length) {
     // Foreign Vibe expression forms can pass directly to vibe when they have no policy inputs.
-    if (a.params.some(p=>entities.has(p.type)) || toks.some(t=>loaders.has(t.text) || stores.has(t.text))) {
+    if (a.params.some(p=>entities.has(p.type)) || toks.some(t=>loaders.has(t.text) || stores.has(t.text) || classifiedNames.has(t.text))) {
       const d = file.parseDiagnostics[0]
       ctx.report(offset+d.start,"PV2003","Cannot prove classified flows in this expression. Move pure computation into a Vibe helper and pass public fields.")
     }
@@ -156,6 +163,7 @@ export function checkBody(ctx,model,a) {
       const name=path(n.expression), args=n.arguments ?? [], values=args.map(v=>expr(v,scope,pc))
       const combined=union(...values), target=expr(n.expression,scope,pc)
       if (loaders.has(name)) {
+        a.scopedLoads.push({entity:loaders.get(name).name,...ctx.loc(offset+n.getStart(file))})
         if (args.length!==1) fail(n,"PV1004","The loader takes only the record ID. Identity supplies the tenant.")
         spill(n,combined,"a repository lookup")
         return loaders.get(name).shape

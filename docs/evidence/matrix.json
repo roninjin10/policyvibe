@@ -131,6 +131,7 @@
             "BillingRefund",
             "Admin"
           ],
+          "scopedLoads": [],
           "tenantParameters": [
             "invoice"
           ],
@@ -148,6 +149,7 @@
             "SupportRead",
             "Admin"
           ],
+          "scopedLoads": [],
           "tenantParameters": [
             "invoice"
           ],
@@ -161,10 +163,32 @@
           "line": 39,
           "requires": null,
           "acceptedRoles": null,
+          "scopedLoads": [],
           "tenantParameters": [],
           "auditEvent": null,
           "auditPhases": [],
           "exceptionReason": "Service status contains no account data"
+        },
+        {
+          "name": "lookupReceipt",
+          "line": 43,
+          "requires": "receipt.read",
+          "acceptedRoles": [
+            "SupportRead",
+            "Admin"
+          ],
+          "scopedLoads": [
+            {
+              "entity": "Invoice",
+              "line": 44,
+              "column": 23
+            }
+          ],
+          "tenantParameters": [],
+          "auditEvent": "receipt.lookup",
+          "auditPhases": [
+            "before"
+          ]
         }
       ],
       "sinks": [
@@ -357,6 +381,7 @@
             "Clinician",
             "MedicalDirector"
           ],
+          "scopedLoads": [],
           "tenantParameters": [
             "chart"
           ],
@@ -373,6 +398,7 @@
             "Clinician",
             "MedicalDirector"
           ],
+          "scopedLoads": [],
           "tenantParameters": [
             "chart",
             "rx"
@@ -390,6 +416,7 @@
           "acceptedRoles": [
             "Billing"
           ],
+          "scopedLoads": [],
           "tenantParameters": [
             "chart"
           ],
