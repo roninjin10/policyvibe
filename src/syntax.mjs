@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { ts } from "./typescript.cjs";
 
 const K = ts.SyntaxKind;
 const id = /^[A-Za-z_$][\w$]*$/;

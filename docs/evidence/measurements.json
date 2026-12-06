@@ -1,4 +1,17 @@
 {
+  "cliStartup": {
+    "firstMs": 268,
+    "repeatMs": [
+      144,
+      132,
+      145,
+      142,
+      151,
+      130,
+      137
+    ],
+    "repeatMedianMs": 142
+  },
   "node": "v24.22.2",
   "platform": "linux",
   "arch": "x64",
@@ -11,113 +24,113 @@
   "warmLower": {
     "billing": {
       "samples": 100,
-      "p50Ms": 2.151,
-      "p95Ms": 3.488
+      "p50Ms": 1.659,
+      "p95Ms": 3.109
     },
     "templateRejection": {
       "samples": 100,
-      "p50Ms": 0.308,
-      "p95Ms": 0.522
+      "p50Ms": 0.189,
+      "p95Ms": 0.506
     }
   },
   "commands": [
     {
       "cmd": "node bin/policyvibe.mjs check examples/billing.policy examples/healthcare.policy",
       "exit": 0,
-      "milliseconds": 649
+      "milliseconds": 577
     },
     {
       "cmd": "node bin/policyvibe.mjs build examples/billing.policy examples/healthcare.policy",
       "exit": 0,
-      "milliseconds": 665
+      "milliseconds": 567
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-console-leak.policy",
       "exit": 1,
-      "milliseconds": 250
+      "milliseconds": 125
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-template-leak.policy",
       "exit": 1,
-      "milliseconds": 252
+      "milliseconds": 122
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-destructure-leak.policy",
       "exit": 1,
-      "milliseconds": 252
+      "milliseconds": 134
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-object-leak.policy",
       "exit": 1,
-      "milliseconds": 251
+      "milliseconds": 143
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-response.policy",
       "exit": 1,
-      "milliseconds": 259
+      "milliseconds": 136
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-secret-return-leak.policy",
       "exit": 1,
-      "milliseconds": 265
+      "milliseconds": 131
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-cross-tenant-read.policy",
       "exit": 1,
-      "milliseconds": 258
+      "milliseconds": 131
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-unscoped-store.policy",
       "exit": 1,
-      "milliseconds": 284
+      "milliseconds": 133
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-type-error-in-body.policy",
       "exit": 1,
-      "milliseconds": 606
+      "milliseconds": 492
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-missing-requires.policy",
       "exit": 1,
-      "milliseconds": 263
+      "milliseconds": 130
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-missing-audited.policy",
       "exit": 1,
-      "milliseconds": 261
+      "milliseconds": 125
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-unknown-role.policy",
       "exit": 1,
-      "milliseconds": 259
+      "milliseconds": 126
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-phi-webhook.policy",
       "exit": 1,
-      "milliseconds": 264
+      "milliseconds": 129
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-secret-vault.policy",
       "exit": 1,
-      "milliseconds": 259
+      "milliseconds": 132
     },
     {
       "cmd": "node bin/policyvibe.mjs audit-matrix --out-dir docs/evidence examples/billing.policy examples/healthcare.policy",
       "exit": 0,
-      "milliseconds": 299
+      "milliseconds": 159
     },
     {
       "cmd": "node --test --test-reporter=spec test/compiler.test.mjs test/consumer.test.mjs test/runtime.test.mjs",
       "exit": 0,
-      "milliseconds": 2854
+      "milliseconds": 2739
     },
     {
       "cmd": "node scripts/package-smoke.mjs",
       "exit": 0,
-      "milliseconds": 9135
+      "milliseconds": 7705
     }
   ],
-  "inputsSha256": "313390841b973408a0a8090a828b78f6bba6d308e1ca5fbee3ae8e1992a7196a",
-  "recordedAt": "2026-12-06T08:28:30.792Z",
+  "inputsSha256": "38f7b982ea5e87fb9e8e353850363556a300e7e8ae9208afc277eb3af6437486",
+  "recordedAt": "2026-12-06T08:31:53.746Z",
   "host": "Cloudflare Sandbox (4 vCPU)"
 }

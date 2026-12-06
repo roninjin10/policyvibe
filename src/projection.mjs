@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { ts } from "./typescript.cjs";
 import { tokenize } from "./syntax.mjs";
 
 // Only the analyzer sees this view. Vibe consumes the original expression verbatim.

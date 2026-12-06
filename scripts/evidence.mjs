@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import {
   readFileSync as read,
@@ -92,7 +95,36 @@ const versions = Object.fromEntries(
     JSON.parse(read("node_modules/" + name + "/package.json")).version,
   ]),
 );
+// An empty private cache distinguishes the first invocation from later fresh processes.
+function processLatency() {
+  const cache = mkdtempSync(join(tmpdir(), "policyvibe-bytecode-"));
+  const elapsed = [];
+  try {
+    for (let i = 0; i < 8; i++) {
+      const start = performance.now();
+      const r = spawnSync(
+        process.execPath,
+        ["bin/policyvibe.mjs", "check", negative.fileName],
+        {
+          encoding: "utf8",
+          env: { ...process.env, NODE_COMPILE_CACHE: cache },
+        },
+      );
+      if (r.status !== 1 || !r.stderr.includes("PV2001")) throw Error(r.stderr);
+      elapsed.push(Math.round(performance.now() - start));
+    }
+  } finally {
+    rmSync(cache, { recursive: true, force: true });
+  }
+  const [first, ...repeat] = elapsed;
+  return {
+    firstMs: first,
+    repeatMs: repeat,
+    repeatMedianMs: [...repeat].sort((a, b) => a - b)[3],
+  };
+}
 const metrics = {
+  cliStartup: processLatency(),
   node: process.version,
   platform: process.platform,
   arch: process.arch,
@@ -138,9 +170,6 @@ const tests = read(root + "/tests.log", "utf8").match(
 )?.[1];
 if (!tests) throw Error("Missing real test count");
 const sample = metrics.warmLower.templateRejection;
-const cold = metrics.commands.find((c) =>
-  c.cmd.includes("bad-pii-template-leak"),
-).milliseconds;
 write(
   root + "/README.md",
   [
@@ -182,8 +211,10 @@ write(
       sample.p50Ms +
       " ms at p50 and " +
       sample.p95Ms +
-      " ms at p95 over 100 samples after 20 warmups. Starting a fresh Node process for that same rejection took " +
-      cold +
+      " ms at p95 over 100 samples after 20 warmups. With an empty Node bytecode cache, the first CLI rejection took " +
+      metrics.cliStartup.firstMs +
+      " ms. Seven subsequent fresh Node processes had a median of " +
+      metrics.cliStartup.repeatMedianMs +
       " ms. The full native check of both positive modules took " +
       metrics.commands[0].milliseconds +
       " ms. These measurements have different scopes. [Per-command measurements and input digest](measurements.json)",

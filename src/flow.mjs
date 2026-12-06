@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { ts } from "./typescript.cjs";
 import { bodyView } from "./projection.mjs";
 
 const clean = { tags: [], fields: new Map() };

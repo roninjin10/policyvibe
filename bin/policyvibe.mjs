@@ -14,13 +14,13 @@ import {
 import { dirname, resolve, relative, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decode, encode } from "@jridgewell/sourcemap-codec";
-import { inspect, sourcePosition } from "../src/lower.mjs";
+import { enableCompileCache } from "node:module";
 import { markdown } from "./matrix.mjs";
 
 const usage =
   "policyvibe lower|check|build|audit-matrix <file.policy ...>  |  policyvibe prompt";
 const root = resolve(".policyvibe");
-function composeMap(path, input) {
+function composeMap(path, input, sourcePosition) {
   const m = JSON.parse(read(path, "utf8")),
     lines = decode(m.mappings);
   const index = m.sources.findIndex((s) => s.endsWith(".policy.vibe"));
@@ -38,7 +38,7 @@ function composeMap(path, input) {
   m.mappings = encode(lines);
   write(path, JSON.stringify(m));
 }
-function main([cmd, ...args]) {
+async function main([cmd, ...args]) {
   if (!cmd || ["-h", "--help", "help"].includes(cmd)) return console.log(usage);
   if (cmd === "prompt")
     return process.stdout.write(read(new URL("../SKILL.md", import.meta.url)));
@@ -47,6 +47,8 @@ function main([cmd, ...args]) {
     !args.length
   )
     throw Error(usage);
+  enableCompileCache();
+  const { inspect, sourcePosition } = await import("../src/lower.mjs");
   let out = join(root, "audit");
   if (cmd === "audit-matrix" && args[0] === "--out-dir") {
     if (args.length < 3) throw Error(usage);
@@ -176,7 +178,7 @@ function main([cmd, ...args]) {
       const js = join(root, "js", f.file + ".js");
       if (cmd === "build") {
         for (const p of [js + ".map", js.slice(0, -3) + ".d.ts.map"])
-          if (existsSync(p)) composeMap(p, f);
+          if (existsSync(p)) composeMap(p, f, sourcePosition);
         console.log(relative(".", js));
       } else console.log("checked", f.file);
     }
@@ -186,7 +188,7 @@ function main([cmd, ...args]) {
   }
 }
 try {
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 } catch (e) {
   console.error(e.message);
   process.exitCode = 1;
