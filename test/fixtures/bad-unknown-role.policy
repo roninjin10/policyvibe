@@ -1,0 +1,8 @@
+role Reader
+entity Invoice scoped by tenant {
+  @pii email: string; @secret token: string; @phi diagnosis: string
+}
+action inspectInvoice(invoice: Invoice) requires role "Stranger" audited as "invoice.read" {
+  return invoice.id
+}
+sink Console.log rejects @pii, @phi, @secret

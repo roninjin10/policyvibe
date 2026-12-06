@@ -1,0 +1,72 @@
+{
+  "pii-console-leak": {
+    "code": "PV2001",
+    "line": 6,
+    "column": 19
+  },
+  "pii-template-leak": {
+    "code": "PV2001",
+    "line": 7,
+    "column": 19
+  },
+  "pii-destructure-leak": {
+    "code": "PV2001",
+    "line": 7,
+    "column": 19
+  },
+  "pii-object-leak": {
+    "code": "PV2001",
+    "line": 7,
+    "column": 19
+  },
+  "pii-response": {
+    "code": "PV2001",
+    "line": 6,
+    "column": 10
+  },
+  "secret-return-leak": {
+    "code": "PV2002",
+    "line": 7,
+    "column": 10
+  },
+  "cross-tenant-read": {
+    "code": "PV1004",
+    "line": 6,
+    "column": 19
+  },
+  "unscoped-store": {
+    "code": "PV1004",
+    "line": 6,
+    "column": 24
+  },
+  "type-error-in-body": {
+    "code": "TS2322",
+    "line": 6,
+    "column": 9
+  },
+  "missing-requires": {
+    "code": "PV1001",
+    "line": 5,
+    "column": 1
+  },
+  "missing-audited": {
+    "code": "PV1002",
+    "line": 5,
+    "column": 1
+  },
+  "unknown-role": {
+    "code": "PV1003",
+    "line": 5,
+    "column": 1
+  },
+  "phi-webhook": {
+    "code": "PV2001",
+    "line": 6,
+    "column": 16
+  },
+  "secret-vault": {
+    "code": "PV2001",
+    "line": 6,
+    "column": 24
+  }
+}

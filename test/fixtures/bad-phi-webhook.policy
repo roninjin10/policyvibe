@@ -1,0 +1,8 @@
+role Reader
+entity Invoice scoped by tenant {
+  @pii email: string; @secret token: string; @phi diagnosis: string
+}
+action inspectInvoice(invoice: Invoice) requires role "Reader" audited as "invoice.read" {
+  Webhook.send(invoice.diagnosis)
+}
+sink Webhook.send rejects @pii, @phi, @secret
