@@ -189,6 +189,23 @@
           "auditPhases": [
             "before"
           ]
+        },
+        {
+          "name": "archiveContact",
+          "line": 57,
+          "requires": "Admin",
+          "acceptedRoles": [
+            "Admin"
+          ],
+          "scopedLoads": [],
+          "tenantParameters": [
+            "customer"
+          ],
+          "auditEvent": "contact.archive",
+          "auditPhases": [
+            "before",
+            "after"
+          ]
         }
       ],
       "sinks": [

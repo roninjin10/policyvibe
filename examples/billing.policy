@@ -44,3 +44,16 @@ action lookupReceipt(id: InvoiceId) requires role "receipt.read" audited as "rec
   const invoice = try loadInvoice(id)
   return { amountCents: invoice.amountCents, recipient: maskEmail(invoice.customerEmail) }
 }
+
+import type { Classified } from "policyvibe/runtime"
+export error VaultUnavailable {}
+export service ContactVault: { readonly persist: (email: Classified<string>) => void!VaultUnavailable } {}
+effect function persistContact(email: Classified<string>) {
+  const vault = try ContactVault
+  try vault.persist(email)
+}
+const EncryptedVault = { write: persistContact }
+
+action archiveContact(customer: Customer) requires role "Admin" audited as "contact.archive" before and after {
+  try EncryptedVault.write(customer.email)
+}

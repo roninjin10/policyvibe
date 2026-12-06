@@ -12,6 +12,7 @@ Tenant identity uses `TenantId`.
 | exportReceipt | 34 | SupportRead | SupportRead, Admin | invoice | — | invoice.receipt | before |
 | billingStatus | 39 | public | — | — | — | — | Service status contains no account data |
 | lookupReceipt | 43 | receipt.read | SupportRead, Admin | — | Invoice (L44) | receipt.lookup | before |
+| archiveContact | 57 | Admin | Admin | customer | — | contact.archive | before, after |
 
 ### Classified inventory
 

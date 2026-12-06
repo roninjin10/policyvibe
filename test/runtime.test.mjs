@@ -103,3 +103,12 @@ test("tenant brand and schema reject empty identifiers",()=>{
   assert.ok(!billing.TenantId.is(""))
   assert.throws(()=>Schema.decodeUnknownSync(billing.Invoice)({id:"",tenantId:"",currency:"USD",amountCents:1,customerEmail:"x",cardToken:"y"}))
 })
+test("the vault receives a classified wrapper and no plaintext enters the audit",async()=>{
+  const customer=Schema.decodeUnknownSync(billing.Customer)({id:"cust-10",tenantId:"north",email:rawEmail,displayId:"client-1"})
+  const values=[],c=context()
+  const r=await c.run(billing.archiveContact(customer).pipe(Effect.provideService(billing.ContactVault,{
+    persist:email=>Effect.sync(()=>{values.push(email)})
+  })))
+  assert.ok(Result.isSuccess(r)); assert.equal(values.length,1); assert.ok(Redacted.isRedacted(values[0]))
+  assert.deepEqual(c.order,["before","after"]); assert.ok(!JSON.stringify(c.entries).includes(rawEmail))
+})
