@@ -55,3 +55,12 @@ test("declared sink accepts wrapped PII, rejects wrapped secrets",()=>{
   assert.deepEqual(load(header+'  Vault.write(row.email)\n}').diagnostics,[])
   assert.ok(load(header+'  Vault.write(row.key)\n}').diagnostics.some(d=>d.code==="PV2001"))
 })
+test("Vibe checks a refined scalar, loop, effect handler and match over classified records",()=>{
+  const r=run("check","test/fixtures/good-composition.policy")
+  assert.equal(r.status,0,r.stderr)
+})
+test("classification survives alternate match results and loader aliases are rejected",()=>{
+  const start='entity Meter scoped by tenant { @pii owner: string; mode: string }\naction read(meter: Meter) public audited as "read" {\n'
+  assert.ok(load(start+' return match (meter.mode) { when "open": meter.owner; default: "closed"; }\n}').diagnostics.some(d=>d.code==="PV2001"))
+  assert.ok(load(start+' const get = loadMeter\n return meter.id\n}').diagnostics.some(d=>d.code==="PV1004"))
+})

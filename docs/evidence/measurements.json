@@ -11,105 +11,105 @@
   "warmLower": {
     "billing": {
       "samples": 100,
-      "p50Ms": 2.201,
-      "p95Ms": 3.135
+      "p50Ms": 1.352,
+      "p95Ms": 1.945
     },
     "templateRejection": {
       "samples": 100,
-      "p50Ms": 0.539,
-      "p95Ms": 1.101
+      "p50Ms": 0.324,
+      "p95Ms": 0.526
     }
   },
   "commands": [
     {
       "cmd": "node bin/policyvibe.mjs check examples/billing.policy examples/healthcare.policy",
       "exit": 0,
-      "milliseconds": 785
+      "milliseconds": 671
     },
     {
       "cmd": "node bin/policyvibe.mjs build examples/billing.policy examples/healthcare.policy",
       "exit": 0,
-      "milliseconds": 796
+      "milliseconds": 658
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-console-leak.policy",
       "exit": 1,
-      "milliseconds": 326
+      "milliseconds": 253
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-template-leak.policy",
       "exit": 1,
-      "milliseconds": 332
+      "milliseconds": 252
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-destructure-leak.policy",
       "exit": 1,
-      "milliseconds": 328
+      "milliseconds": 247
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-object-leak.policy",
       "exit": 1,
-      "milliseconds": 347
+      "milliseconds": 244
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-response.policy",
       "exit": 1,
-      "milliseconds": 354
+      "milliseconds": 258
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-secret-return-leak.policy",
       "exit": 1,
-      "milliseconds": 325
+      "milliseconds": 245
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-cross-tenant-read.policy",
       "exit": 1,
-      "milliseconds": 316
+      "milliseconds": 244
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-unscoped-store.policy",
       "exit": 1,
-      "milliseconds": 419
+      "milliseconds": 266
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-type-error-in-body.policy",
       "exit": 1,
-      "milliseconds": 824
+      "milliseconds": 546
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-missing-requires.policy",
       "exit": 1,
-      "milliseconds": 316
+      "milliseconds": 266
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-missing-audited.policy",
       "exit": 1,
-      "milliseconds": 332
+      "milliseconds": 274
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-unknown-role.policy",
       "exit": 1,
-      "milliseconds": 347
+      "milliseconds": 258
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-phi-webhook.policy",
       "exit": 1,
-      "milliseconds": 335
+      "milliseconds": 250
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-secret-vault.policy",
       "exit": 1,
-      "milliseconds": 339
+      "milliseconds": 249
     },
     {
       "cmd": "node bin/policyvibe.mjs audit-matrix --out-dir docs/evidence examples/billing.policy examples/healthcare.policy",
       "exit": 0,
-      "milliseconds": 336
+      "milliseconds": 279
     },
     {
       "cmd": "node --test --test-reporter=spec test/compiler.test.mjs test/consumer.test.mjs test/runtime.test.mjs",
       "exit": 0,
-      "milliseconds": 2819
+      "milliseconds": 2376
     }
   ]
 }

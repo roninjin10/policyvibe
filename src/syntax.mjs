@@ -49,11 +49,13 @@ export function parse(input) {
   const label = () => { expect("@"); const t = ident(); if (!labels.has(t.text)) bad("Unknown classification " + t.text); return t.text }
   const list = read => { const values = [read()]; while (peek() === ",") { take(); values.push(read()) } return values }
   const keywords = ["tenant","role","entity","sink","redact","action"]
+  const scalars=new Set(["string","number","bigint","boolean"]), scalarBrands=new Set()
   let previousEnd = -1
   while (i < tokens.length) {
     const first = tokens[i], line = loc(first.start).line
     // Policy forms occupy module declaration positions; skip nested Vibe syntax in one step.
     if (pairs.has(i)) { i = pairs.get(i) + 1; continue }
+    if (first.text==="brand" && id.test(tokens[i+1]?.text ?? "") && tokens[i+2]?.text==="=" && (scalars.has(tokens[i+3]?.text) || scalarBrands.has(tokens[i+3]?.text))) scalarBrands.add(tokens[i+1].text)
     let h = i
     if (tokens[h]?.text === "export") h++
     const global = tokens[h]?.text === "global"
@@ -141,5 +143,5 @@ export function parse(input) {
       break
     }
   }
-  return {source, forms, diagnostics, loc, report}
+  return {source, forms, diagnostics, loc, report, scalarBrands}
 }

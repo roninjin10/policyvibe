@@ -22,8 +22,10 @@ jobs:
         run: npm test
       - name: Reproduce CLI evidence and check matrix drift
         run: |
+          cp docs/evidence/matrix.{json,md} "$RUNNER_TEMP/"
           npm run evidence
-          git diff --exit-code -- docs/evidence/matrix.json docs/evidence/matrix.md
+          cmp "$RUNNER_TEMP/matrix.json" docs/evidence/matrix.json
+          cmp "$RUNNER_TEMP/matrix.md" docs/evidence/matrix.md
       - uses: actions/upload-artifact@v4
         with:
           name: policy-evidence

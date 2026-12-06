@@ -1,5 +1,5 @@
 import ts from "typescript"
-import {tokenize} from "./syntax.mjs"
+import {bodyView} from "./projection.mjs"
 
 const clean = {tags: [], fields: new Map()}
 const classified = tag => tag === "public" ? clean : {tags:[tag], fields:new Map()}
@@ -20,7 +20,12 @@ export function policyModel(ctx) {
   const of = kind => forms.filter(f => f.kind === kind)
   const by = kind => new Map(of(kind).map(f => [f.name,f]))
   const entities = by("entity"), roles = by("role"), redactors = by("redact"), sinks = by("sink")
-  const ids = new Set(), names = new Set()
+  const ids = new Set(ctx.scalarBrands), names = new Set()
+  for (const sink of sinks.values()) if (/^(?:Console|console)\.(?:log|error|warn|debug|info|trace)$/.test(sink.name)) {
+    const sensitive=["pii","phi","secret"]
+    if (sensitive.some(t=>sink.mode==="allows"?sink.labels.includes(t):!sink.labels.includes(t)))
+      report(sink.start,"PV2001","Console output must reject all classified values")
+  }
   const tenants = of("tenant")
   for (const f of forms) {
     if (names.has(f.name)) report(f.start,"PV0002","Duplicate policy declaration " + f.name)
@@ -48,6 +53,7 @@ export function policyModel(ctx) {
     const r = roles.get(name)
     if (!r) return new Set()
     if (path.includes(name)) { report(r.start,"PV1003","Role inheritance cycle at " + name); return new Set() }
+    for (const grant of r.grants) if (!grant.trim() || roles.has(grant)) report(r.start,"PV1003","Give capabilities distinct, nonempty names outside the role namespace")
     const found = new Set([name,...r.grants])
     for (const p of r.parents) {
       if (!roles.has(p)) report(r.start,"PV1003","Unknown parent role " + p)
@@ -75,14 +81,9 @@ export function policyModel(ctx) {
 export function checkBody(ctx,model,a) {
   const {entities,redactors,sinks} = model
   const offset = a.open.end, body = ctx.source.slice(offset,a.close.start)
-  const chars = body.split(""), toks = tokenize(body)
-  for (let i=0;i<toks.length;i++) {
-    const t=toks[i]
-    if (t.text === "try" && toks[i+1]?.text !== "{" && toks[i-1]?.text !== ".")
-      for (let j=t.start;j<t.end;j++) chars[j]=" "
-  }
-  const file = ts.createSourceFile("body.ts",chars.join(""),ts.ScriptTarget.Latest,true)
+  const {tokens:toks,catchBindings,file}=bodyView(body)
   const env = new Map(a.params.map(p => [p.name,entities.get(p.type)?.shape ?? clean]))
+  for (const name of catchBindings) env.set(name,{tags:["pii","phi","secret"],fields:new Map()})
   const seen = new Set(), stores = new Set(), loaders = new Map()
   for (const e of entities.values()) if (e.scoped) {
     stores.add(e.name+"Store"); loaders.set("load"+e.name,e)
@@ -91,6 +92,8 @@ export function checkBody(ctx,model,a) {
     const pos = offset + node.getStart(file)
     if (!seen.has(pos+code)) { ctx.report(pos,code,msg); seen.add(pos+code) }
   }
+  for (const [i,t] of toks.entries()) if (loaders.has(t.text) && toks[i+1]?.text!=="(")
+    ctx.report(offset+t.start,"PV1004","Call "+t.text+" directly so tenant and field provenance remain visible")
   for (const t of toks) if (stores.has(t.text))
     ctx.report(offset+t.start,"PV1004","Use the tenant-checked loader instead of accessing " + t.text)
   if (file.parseDiagnostics.length) {
@@ -146,6 +149,9 @@ export function checkBody(ctx,model,a) {
       const shape=record(fields)
       return extra.length ? union(shape,...extra) : shape
     }
+    if (ts.isTaggedTemplateExpression(n)) {
+      const v=expr(n.template,scope,pc); spill(n.template,v,"a tagged template call"); return union(v,expr(n.tag,scope,pc))
+    }
     if (ts.isCallExpression(n) || ts.isNewExpression(n)) {
       const name=path(n.expression), args=n.arguments ?? [], values=args.map(v=>expr(v,scope,pc))
       const combined=union(...values), target=expr(n.expression,scope,pc)
@@ -168,6 +174,14 @@ export function checkBody(ctx,model,a) {
       if (!sink) spill(n,target,"an unclassified method")
       spill(n,pc,"a conditional side effect")
       return union(combined,target)
+    }
+    if (ts.isConditionalExpression(n)) {
+      const guard=union(pc,expr(n.condition,scope,pc))
+      return union(guard,expr(n.whenTrue,scope,guard),expr(n.whenFalse,scope,guard))
+    }
+    if (ts.isBinaryExpression(n) && [ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(n.operatorToken.kind)) {
+      const left=expr(n.left,scope,pc)
+      return union(left,expr(n.right,scope,union(pc,left)))
     }
     if (ts.isBinaryExpression(n) && n.operatorToken.kind>=ts.SyntaxKind.FirstAssignment && n.operatorToken.kind<=ts.SyntaxKind.LastAssignment) {
       const v=union(expr(n.right,scope,pc),pc)
@@ -199,6 +213,24 @@ export function checkBody(ctx,model,a) {
       walk(n.thenStatement,new Map(scope),guard)
       if (n.elseStatement) walk(n.elseStatement,new Map(scope),guard)
       return
+    }
+    if (ts.isForStatement(n) || ts.isWhileStatement(n) || ts.isDoStatement(n)) {
+      const inner=new Map(scope)
+      if (ts.isForStatement(n) && n.initializer) {
+        if (ts.isVariableDeclarationList(n.initializer)) for (const d of n.initializer.declarations) {
+          const v=expr(d.initializer,inner,pc); spill(d.name,v,"a mutable loop binding"); bind(d.name,v,inner)
+        } else expr(n.initializer,inner,pc)
+      }
+      const guard=union(pc,expr(ts.isForStatement(n)?n.condition:n.expression,inner,pc))
+      walk(n.statement,inner,guard)
+      if (ts.isForStatement(n)) expr(n.incrementor,inner,guard)
+      return
+    }
+    if (ts.isForOfStatement(n) || ts.isForInStatement(n)) {
+      const v=expr(n.expression,scope,pc), inner=new Map(scope)
+      if (ts.isVariableDeclarationList(n.initializer)) for (const d of n.initializer.declarations) bind(d.name,v,inner)
+      else spill(n.initializer,v,"a mutable iteration binding")
+      walk(n.statement,inner,union(v,pc)); return
     }
     if (ts.isExpressionStatement(n)) { expr(n.expression,scope,pc); return }
     // Loops, switches, nested declarations and exception handlers are conservative

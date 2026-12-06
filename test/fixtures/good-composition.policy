@@ -1,0 +1,18 @@
+export brand Units = number where (n) => n > 0
+role Reader
+entity Meter scoped by tenant {
+  @public mode: string
+  @pii ownerName: string
+}
+redact hideOwner(value: @pii string): string
+export error Offline {}
+export service Health: { readonly check: () => string!Offline } {}
+
+action describe(meter: Meter, units: Units) requires role "Reader" audited as "meter.read" {
+  const health = try Health
+  const status = health.check() catch () => "offline"
+  let count = 0
+  for (let i = 0; i < units; i++) { count += 1 }
+  const display = match (meter.mode) { when "open": hideOwner(meter.ownerName); default: "closed"; }
+  return { count, display, status }
+}
