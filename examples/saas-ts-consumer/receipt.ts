@@ -1,18 +1,14 @@
 import { Effect, Schema } from "effect";
-import {
-  AuditLog,
-  Identity,
-  type Actor,
-  type AuditEntry,
-} from "policyvibe/runtime";
+import { AuditLog, Identity, type AuditEntry } from "policyvibe/runtime";
 import {
   Invoice,
+  type PolicyActor,
   exportReceipt,
 } from "../../.policyvibe/js/examples/billing.policy.js";
 
 export function receiptFromRequest(
   input: unknown,
-  principal: Actor,
+  principal: PolicyActor,
   audit: AuditEntry[],
 ) {
   return Effect.gen(function* () {

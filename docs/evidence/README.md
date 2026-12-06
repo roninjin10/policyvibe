@@ -1,6 +1,6 @@
 # Security verification report
 
-Captured on Cloudflare Sandbox (4 vCPU) at 2026-12-06T08:31:53.746Z with Node v24.22.2 on linux/x64. The programs used vibelang and vibelang-runtime 0.0.16, Effect 4.2.0 and stock TypeScript 5.9.3.
+Captured on Cloudflare Sandbox (4 vCPU) at 2026-12-06T08:32:58.986Z with Node v24.22.2 on linux/x64. The programs used vibelang and vibelang-runtime 0.0.16, Effect 4.2.0 and stock TypeScript 5.9.3.
 
 ## Results
 
@@ -14,7 +14,7 @@ Captured on Cloudflare Sandbox (4 vCPU) at 2026-12-06T08:31:53.746Z with Node v2
 
 ## Diagnostic latency
 
-The warm, synchronous lowerer rejected a classified template interpolation in 0.189 ms at p50 and 0.506 ms at p95 over 100 samples after 20 warmups. With an empty Node bytecode cache, the first CLI rejection took 268 ms. Seven subsequent fresh Node processes had a median of 142 ms. The full native check of both positive modules took 577 ms. These measurements have different scopes. [Per-command measurements and input digest](measurements.json)
+The warm, synchronous lowerer rejected a classified template interpolation in 0.378 ms at p50 and 0.693 ms at p95 over 100 samples after 20 warmups. With an empty Node bytecode cache, the first CLI rejection took 272 ms. Seven subsequent fresh Node processes had a median of 145 ms. The full native check of both positive modules took 586 ms. These measurements have different scopes. [Per-command measurements and input digest](measurements.json)
 
 ## Audit interpretation
 

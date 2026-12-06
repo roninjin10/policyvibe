@@ -136,6 +136,7 @@ const metrics = {
   commands: facts,
 };
 const corpus = [
+  "package.json",
   "package-lock.json",
   "tsconfig.json",
   ...["src", "bin", "test", "examples", "scripts"].flatMap((dir) =>

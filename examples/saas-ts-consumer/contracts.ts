@@ -9,6 +9,8 @@ import {
 } from "policyvibe/runtime";
 import {
   Invoice,
+  type PolicyPermission,
+  type PolicyRole,
   Customer,
   refundInvoice,
   exportReceipt,
@@ -34,5 +36,8 @@ export function typeContracts(
   const id: InvoiceId = customerId;
   // @ts-expect-error A PII field is wrapped at runtime.
   const raw: string = invoice.customerEmail;
+  const required: PolicyPermission = "receipt.read";
+  // @ts-expect-error Principals hold role names. Capabilities are granted by roles.
+  const invalidRole: PolicyRole = required;
   return program;
 }

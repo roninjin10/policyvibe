@@ -22,6 +22,18 @@ function generate(ctx, model) {
     id +
     ' => typeof u === "string" && u.length > 0); ';
   if (forms.length) {
+    const roles = [...model.roles.values()];
+    const union = (values) =>
+      Array.from(new Set(values), (value) => JSON.stringify(value)).join(
+        " | ",
+      ) || "never";
+    const roleTypes = roles.length
+      ? "export type PolicyRole = " +
+        union(roles.map((r) => r.name)) +
+        "; export type PolicyPermission = " +
+        union(roles.flatMap((r) => r.grants)) +
+        '; export type PolicyActor = Omit<__pv.Actor, "roles"> & { readonly roles: readonly PolicyRole[] }; '
+      : "";
     const implicit =
       !forms.some((f) => f.kind === "tenant") &&
       forms.some((f) => f.kind === "entity" && f.scoped);
@@ -29,6 +41,7 @@ function generate(ctx, model) {
       forms[0].start,
       forms[0].start,
       'import * as __pv from "policyvibe/runtime"; ' +
+        roleTypes +
         (implicit ? brandDecl(tenantId, true) : ""),
     );
   }

@@ -12,7 +12,7 @@ role OfficeAdmin inherits MedicalDirector, Billing
 role Billing grants "claim.read"
 ```
 
-A module can name one tenant identity before its entities. The default is `TenantId`. Tenant IDs are refined, nonempty strings. A role exposes a typed constant with its name, parents and effective permissions. Inheritance is transitive. The compiler resolves the graph across the module, including forward references, and rejects cycles, unknown parents and collisions between role and capability names.
+A module can name one tenant identity before its entities. The default is `TenantId`. Tenant IDs are refined, nonempty strings. A role exposes a typed constant with its name, parents and effective permissions. Modules with roles also export the literal unions `PolicyRole` and `PolicyPermission`, and a `PolicyActor` type for host authentication adapters. Inheritance is transitive. The compiler resolves the graph across the module, including forward references, and rejects cycles, unknown parents and collisions between role and capability names.
 
 `requires role "Clinician"` accepts that role or a descendant. `requires role "chart.read"` accepts a role that grants or inherits the capability. Host adapters put granted role names on the principal. Use the `Identity` service to bind the principal derived from the authenticated session.
 
@@ -69,7 +69,7 @@ Action parameters use named local entity types, generated IDs, primitive scalars
 | --- | --- |
 | `requires role "name"` | Demands an authenticated principal with an accepted role. |
 | `public` | Allows an anonymous caller for an unscoped operation. Scoped inputs and loads still demand an authenticated tenant. |
-| `audited as "event"` | The audit service must acknowledge the intent before the body runs. An authorization denial records its reason and omits target IDs. |
+| `audited as "event"` | The audit service must acknowledge the intent before the body runs. An authorization denial at action entry records its reason and omits target IDs. |
 | `audited as "event" before and after` | Adds a completion record with `succeeded` or `failed`. Both entries share an operation ID. |
 | `unaudited reason "..."` | Requires a nonempty justification in the matrix. The action needs no audit service. |
 
