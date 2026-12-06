@@ -1,0 +1,46 @@
+{
+  "name": "policyvibe",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Tenant authorization, data classification and audit contracts for VibeLang",
+  "license": "MIT",
+  "repository": "github:roninjin10/policyvibe",
+  "bin": {
+    "policyvibe": "./bin/policyvibe.mjs"
+  },
+  "exports": {
+    "./lower": {
+      "types": "./src/lower.d.mts",
+      "default": "./src/lower.mjs"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "default": "./dist/runtime.js"
+    }
+  },
+  "files": [
+    "src/*.mjs",
+    "src/*.d.mts",
+    "dist",
+    "bin",
+    "examples",
+    "SKILL.md",
+    "docs/language.md"
+  ],
+  "engines": {
+    "node": ">=24.11.1"
+  },
+  "scripts": {
+    "prepare": "vibe -p tsconfig.json",
+    "build": "vibe -p tsconfig.json && node bin/policyvibe.mjs build examples/*.policy",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "evidence": "node scripts/evidence.mjs"
+  },
+  "dependencies": {
+    "effect": "^4.1.0",
+    "vibelang": "0.0.16",
+    "vibelang-runtime": "0.0.16",
+    "typescript": "~5.9.3",
+    "@jridgewell/sourcemap-codec": "^1.5.5"
+  }
+}

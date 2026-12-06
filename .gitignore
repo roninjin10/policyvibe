@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.policyvibe/
+.vibe/
+*.policy.vibe
+*.tsbuildinfo
