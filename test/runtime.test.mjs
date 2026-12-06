@@ -31,7 +31,7 @@ test("inherited capability authorizes a same-tenant refund; intent is durable be
   assert.deepEqual(r.success,{reference:"ref-7",cents:500,currency:"USD"})
   assert.deepEqual(c.order,["before","refund","after"])
   assert.deepEqual(c.entries.map(x=>x.event),["invoice.refund","invoice.refund"])
-  assert.deepEqual(Object.keys(c.entries[0]).sort(),["event","operationId","phase","subject","targets","tenant","timestampMillis"])
+  assert.deepEqual(Object.keys(c.entries[0]).sort(),["event","operationId","outcome","phase","subject","targets","tenant","timestampMillis"])
   assert.equal(c.entries[0].operationId,c.entries[1].operationId)
   assert.ok(c.entries[0].timestampMillis<=c.entries[1].timestampMillis)
   assert.equal(c.entries[0].targets[0].entity,"Invoice")
@@ -43,7 +43,8 @@ test("inherited capability authorizes a same-tenant refund; intent is durable be
 for (const [tag,actor] of [["Forbidden",{...admin,roles:["SupportRead"]}],["CrossTenantAccess",{...admin,tenantId:"south"}],["Unauthenticated",null]]) {
   test(tag+" prevents all business effects",async()=>{
     const c=context({actor}),r=await c.run(billing.refundInvoice(invoice,200))
-    assert.equal(r.failure._tag,tag); assert.deepEqual(c.order,[])
+    assert.equal(r.failure._tag,tag); assert.deepEqual(c.order,["denied"])
+    assert.equal(c.entries[0].outcome,tag); assert.deepEqual(c.entries[0].targets,[]); assert.deepEqual(c.payments,[])
   })
 }
 for (const defect of [false,true]) test("audit "+(defect?"defect":"failure")+" before refund fails closed",async()=>{
@@ -56,9 +57,10 @@ test("an after-audit failure is typed and preserves the successful intent",async
   assert.equal(r.failure._tag,"AuditFailure"); assert.equal(r.failure.phase,"after")
   assert.deepEqual(c.order,["before","refund","after"]); assert.equal(c.entries.length,1)
 })
-test("a failed business operation leaves an intent and sends no completion",async()=>{
+test("a failed business operation records its outcome and preserves the typed error",async()=>{
   const c=context(),r=await c.run(billing.refundInvoice(invoice,0))
-  assert.equal(r.failure._tag,"InvalidRefund"); assert.deepEqual(c.order,["before"])
+  assert.equal(r.failure._tag,"InvalidRefund"); assert.deepEqual(c.order,["before","after"])
+  assert.equal(c.entries[1].outcome,"failed"); assert.deepEqual(c.payments,[])
 })
 test("schema decoding wraps PII and the receipt exposes only a constant mask",async()=>{
   assert.ok(Redacted.isRedacted(invoice.customerEmail)); assert.ok(Redacted.isRedacted(invoice.cardToken))
@@ -81,7 +83,7 @@ test("every scoped argument is checked before the pharmacy is called",async()=>{
   const rx=Schema.decodeUnknownSync(health.Prescription)({id:"r1",tenantId:"south",medication:"private",dispensingToken:"secret",refills:2})
   const c=context({actor:{...admin,roles:["MedicalDirector"]}})
   const result=await c.run(health.renewPrescription(chart,rx).pipe(Effect.provideService(health.Pharmacy,{renew:()=>Effect.die("must not run")})))
-  assert.equal(result.failure._tag,"CrossTenantAccess"); assert.deepEqual(c.order,[])
+  assert.equal(result.failure._tag,"CrossTenantAccess"); assert.deepEqual(c.order,["denied"])
   assert.deepEqual((await c.run(health.viewChart(chart))).success,{diagnosis:"[REDACTED]",visits:3})
   assert.equal((await c.run(health.claimSummary(chart))).failure._tag,"Forbidden")
 })
