@@ -1,0 +1,40 @@
+tenant Practice
+role Clinician grants "chart.read", "prescription.write"
+role Billing grants "claim.read"
+role MedicalDirector inherits Clinician
+
+entity PatientChart scoped by tenant {
+  @phi diagnosis: string
+  @pii patientName: string
+  @public visitCount: number
+}
+entity Prescription scoped by tenant {
+  @phi medication: string
+  @secret dispensingToken: string
+  @public refills: number
+}
+global entity Formulary {
+  @public revision: number
+}
+
+sink Console.log rejects @pii, @phi, @secret
+redact hideDiagnosis(value: @phi string): string
+redact hideMedication(value: @phi string): string
+
+export error DispenseFailure {}
+export service Pharmacy: { readonly renew: (id: PrescriptionId) => string!DispenseFailure } {}
+
+action viewChart(chart: PatientChart) requires role "chart.read" audited as "chart.view" {
+  return { diagnosis: hideDiagnosis(chart.diagnosis), visits: chart.visitCount }
+}
+
+action renewPrescription(chart: PatientChart, rx: Prescription)
+  requires role "prescription.write" audited as "prescription.renew" before and after {
+  const pharmacy = try Pharmacy
+  const confirmation = try pharmacy.renew(rx.id)
+  return { confirmation, medication: hideMedication(rx.medication) }
+}
+
+action claimSummary(chart: PatientChart) requires role "Billing" audited as "claim.summary" {
+  return { visits: chart.visitCount }
+}

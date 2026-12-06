@@ -1,0 +1,41 @@
+tenant Tenant
+role BillingRefund grants "billing.refund"
+role SupportRead grants "receipt.read"
+role Admin inherits BillingRefund, SupportRead
+
+entity Invoice scoped by tenant {
+  @public amountCents: number
+  @public currency: string
+  @pii customerEmail: string
+  @secret cardToken: string
+}
+entity Customer scoped by tenant {
+  @pii email: string
+  @public displayId: string
+}
+
+sink Console.log rejects @pii, @phi, @secret
+sink Webhook.send rejects @pii, @phi, @secret
+sink EncryptedVault.write allows @pii, @phi
+redact maskEmail(email: @pii string): string
+
+export error InvalidRefund {}
+export error PaymentDeclined {}
+export service Payments: { readonly refund: (id: InvoiceId, cents: number) => string!PaymentDeclined } {}
+
+action refundInvoice(invoice: Invoice, cents: number)
+  requires role "billing.refund" audited as "invoice.refund" before and after {
+  if (cents <= 0 || cents > invoice.amountCents) throw new InvalidRefund()
+  const payments = try Payments
+  const reference = try payments.refund(invoice.id, cents)
+  return { reference, cents, currency: invoice.currency }
+}
+
+action exportReceipt(invoice: Invoice) requires role "SupportRead" audited as "invoice.receipt" {
+  const { customerEmail, amountCents } = invoice
+  return { amountCents, recipient: maskEmail(customerEmail) }
+}
+
+action billingStatus() public unaudited reason "Service status contains no account data" {
+  return "ready"
+}

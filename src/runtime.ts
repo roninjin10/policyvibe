@@ -3,6 +3,7 @@ import { Context, Data, Effect, Redacted } from "effect"
 export class Forbidden extends Data.TaggedError("Forbidden")<{}> {}
 export class CrossTenantAccess extends Data.TaggedError("CrossTenantAccess")<{}> {}
 export class Unauthenticated extends Data.TaggedError("Unauthenticated")<{}> {}
+export class RecordUnavailable extends Data.TaggedError("RecordUnavailable")<{}> {}
 export class AuditFailure extends Data.TaggedError("AuditFailure")<{ readonly phase: Phase }> {}
 export type Classification = "public" | "pii" | "phi" | "secret"
 export type Phase = "before" | "after"
@@ -67,4 +68,4 @@ export function scopedRead<Id, Row extends { readonly tenantId: string }, E, R>(
     return row
   })
 }
-export const mask = (_value: Redacted.Redacted<string>): string => "[REDACTED]"
+export type Classified<T> = Redacted.Redacted<T>
