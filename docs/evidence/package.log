@@ -1,0 +1,15 @@
+$ node scripts/package-smoke.mjs
+checked billing.policy
+.policyvibe/js/billing.policy.js
+{"amountCents":12,"recipient":"[REDACTED]"} invoice.receipt
+Installed package verified: policyvibe-0.1.0.tgz
+
+> policyvibe@0.1.0 prepare
+> vibe -p tsconfig.json
+
+npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   policyvibe@0.1.0 (prepare: vibe -p tsconfig.json)
+npm warn install-scripts   dprint@0.64.3 (postinstall: node ./install.cjs)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+[exit 0]

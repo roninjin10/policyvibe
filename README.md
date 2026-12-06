@@ -1,3 +1,51 @@
 # PolicyVibe
 
-A line-preserving `.policy` dialect for tenant-scoped actions, classified data, and mandatory auditing on VibeLang and Effect.
+[![CI](https://github.com/roninjin10/policyvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/policyvibe/actions/workflows/ci.yml)
+
+PolicyVibe makes the tenant, permission, audit event and disclosure rules for a business operation visible in its source. A `.policy` module compiles line-for-line to VibeLang 0.0.16. Its actions are ordinary typed Effect functions that a TypeScript application can import.
+
+```typescript
+role SupportRead grants "receipt.read"
+
+entity Invoice scoped by tenant {
+  @public amountCents: number
+  @pii customerEmail: string
+  @secret cardToken: string
+}
+redact maskEmail(email: @pii string): string
+
+action exportReceipt(invoice: Invoice) requires role "SupportRead" audited as "invoice.receipt" {
+  const { customerEmail, amountCents } = invoice
+  return { amountCents, recipient: maskEmail(customerEmail) }
+}
+```
+
+Returning `{ amountCents, recipient: customerEmail }` produces `PV2001` at the return expression. Passing that field through a template string to `Console.log` also fails. At runtime the generated action checks the caller and invoice tenant, then waits for the injected audit service to acknowledge its record before executing the body.
+
+## Run the examples
+
+From a checkout with Node 24.11.1 or later, run the following commands.
+
+```sh
+npm ci
+node bin/policyvibe.mjs check examples/*.policy
+node bin/policyvibe.mjs build examples/*.policy
+node bin/policyvibe.mjs audit-matrix examples/*.policy
+npm test
+```
+
+| Command | Result |
+| --- | --- |
+| `lower <files...>` | Writes lowered Vibe source to stdout after policy analysis. |
+| `check <files...>` | Checks policy flows, then invokes the pinned native `vibe --noEmit`. |
+| `build <files...>` | Writes JS, TypeScript declarations and composed source maps under `.policyvibe/js`, plus `.d.vibe.ts` files under `.policyvibe/types`. |
+| `audit-matrix [--out-dir dir] <files...>` | Writes `matrix.json` and `matrix.md`. The default directory is `.policyvibe/audit`. |
+| `prompt` | Prints the packaged agent skill. |
+
+The billing example includes a refund with intent and completion records, an ID-based tenant-scoped lookup and a classified vault write. The healthcare example checks both the chart and the prescription before a clinician can renew a prescription. The TypeScript consumer decodes wire data, supplies identity and audit services and executes the emitted receipt action. [Billing](examples/billing.policy) · [Healthcare](examples/healthcare.policy) · [TypeScript consumer](examples/saas-ts-consumer/receipt.ts)
+
+## Review the evidence
+
+Start with the field and action inventory. Every negative fixture has a recorded command, exit status, diagnostic code and source position. The report explains what the tests establish, how latency was measured and which parts of the host application remain trusted. [Security matrix](docs/evidence/matrix.md) · [Machine-readable inventory](docs/evidence/matrix.json) · [Verification report](docs/evidence/README.md)
+
+PolicyVibe is an alpha dialect. Policies, database adapters and sink implementations are trusted application code. The host supplies an authenticated principal and loads authoritative records. The language reference specifies the scope of the analyzer and the audit failure semantics. [Language reference](docs/language.md) · [Agent skill](SKILL.md)

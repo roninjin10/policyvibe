@@ -16,6 +16,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm run format:check
       - name: Check policies with Vibe 0.0.16
         run: node bin/policyvibe.mjs check examples/*.policy
       - name: Verify compiler, emitted runtime and stock TypeScript consumer
