@@ -24,7 +24,7 @@ Returning `{ amountCents, recipient: customerEmail }` produces `PV2001` at the r
 
 ## Run the examples
 
-From a checkout with Node 24.11.1 or later, run the following commands.
+From a checkout with Node 26.15.1 or later, run the following commands.
 
 ```sh
 npm ci
