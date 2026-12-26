@@ -159,3 +159,10 @@ test("relative imports resolve and compilation preserves an existing sibling", (
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("lowering a CRLF policy preserves its source line count", () => {
+  const source = read("examples/billing.policy", "utf8").replace(/\r?\n/g, "\r\n");
+  const result = load(source);
+  assert.deepEqual(result.diagnostics, []);
+  assert.equal(result.code.split("\n").length, source.split("\n").length);
+});
