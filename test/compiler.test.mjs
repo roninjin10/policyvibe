@@ -95,6 +95,15 @@ test("division after an operand is not scanned as a regexp", () => {
   ])
     assert.deepEqual(codes("n: number", body), [], body);
 });
+test("computed field selection distinguishes fixed and dynamic keys", () => {
+  const entity =
+    "entity Row scoped by tenant { @pii email: string; @public label: string }\n";
+  const select = (key) =>
+    codes("row: Row, key: string", "return row[" + key + "]", entity);
+  assert.deepEqual(select('"label"'), []);
+  assert.deepEqual(select('"email"'), ["PV2001"]);
+  assert.deepEqual(select("key"), ["PV2001"]);
+});
 test("array destructuring does not depend on binding names", () => {
   const entity = "entity Row scoped by tenant { @pii email: string }\n";
   for (const name of ["email", "label"]) {
