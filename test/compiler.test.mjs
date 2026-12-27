@@ -19,27 +19,57 @@ const run = (...args) =>
     encoding: "utf8",
   });
 const load = (s) => lower({ fileName: "sample.policy", source: s });
+function assertProjection(source) {
+  const result = load(source),
+    original = source.split(/\r?\n/),
+    lowered = result.code.split(/\r?\n/);
+  assert.deepEqual(result.diagnostics, []);
+  assert.deepEqual(result.code.match(/\r?\n/g), source.match(/\r?\n/g));
+  assert.equal(lowered.length, original.length);
+  assert.ok(result.segments.length > 0);
+  for (const { source: s, lowered: l } of result.segments) {
+    assert.equal(l.line, s.line);
+    assert.ok(s.length > 0);
+    assert.equal(l.length, s.length);
+    const copied = original[s.line - 1].slice(
+      s.column - 1,
+      s.column - 1 + s.length,
+    );
+    assert.equal(copied.length, s.length);
+    assert.equal(
+      lowered[l.line - 1].slice(l.column - 1, l.column - 1 + l.length),
+      copied,
+    );
+    for (let offset = 0; offset < l.length; offset++)
+      assert.deepEqual(
+        sourcePosition(result.segments, l.line, l.column + offset),
+        {
+          line: s.line,
+          column: s.column + offset,
+        },
+      );
+  }
+  return result;
+}
+
 for (const name of ["billing", "healthcare"])
   test("VIP-84 copied spans reconstruct original text in " + name, () => {
     const source = read("examples/" + name + ".policy", "utf8");
-    const result = load(source),
-      original = source.split("\n"),
-      lowered = result.code.split("\n");
-    assert.deepEqual(result.diagnostics, []);
-    assert.equal(lowered.length, original.length);
-    for (const { source: s, lowered: l } of result.segments) {
-      assert.equal(l.line, s.line);
-      assert.equal(
-        lowered[l.line - 1].slice(l.column - 1, l.column - 1 + l.length),
-        original[s.line - 1].slice(s.column - 1, s.column - 1 + s.length),
-      );
-      assert.deepEqual(sourcePosition(result.segments, l.line, l.column), {
-        line: s.line,
-        column: s.column,
-      });
-    }
-    assert.deepEqual(result, load(source));
+    assert.deepEqual(assertProjection(source), load(source));
   });
+
+test("shifted action bodies map UTF-16 columns after an emoji", () => {
+  const source =
+    'action greet() public unaudited reason "test" { return "💬東京" }';
+  const { code, segments } = assertProjection(source);
+  const column = code.indexOf("東京") + 1;
+  assert.ok(column > 0);
+  assert.deepEqual(sourcePosition(segments, 1, column), {
+    line: 1,
+    column: source.indexOf("東京") + 1,
+  });
+});
+
 test("ordinary Vibe syntax and contextual identifiers survive byte-for-byte", () => {
   const source = [
     'import { Option } from "effect"',
@@ -185,6 +215,7 @@ for (const [name, { code, line, column }] of Object.entries(expected))
     if (code.startsWith("PV")) {
       const r = lower({ fileName: file, source: read(file, "utf8") });
       assert.equal(r.code, "");
+      assert.deepEqual(r.segments, []);
       assert.ok(
         r.diagnostics.some(
           (d) => d.code === code && d.line === line && d.column === column,
@@ -278,14 +309,12 @@ test("relative imports resolve and compilation preserves an existing sibling", (
   }
 });
 
-test("lowering a CRLF policy preserves its source line count", () => {
+test("lowering a CRLF policy preserves endings and copied source spans", () => {
   const source = read("examples/billing.policy", "utf8").replace(
     /\r?\n/g,
     "\r\n",
   );
-  const result = load(source);
-  assert.deepEqual(result.diagnostics, []);
-  assert.equal(result.code.split("\n").length, source.split("\n").length);
+  assertProjection(source);
 });
 test("mixed LF and CRLF policy preserves endings and copied source spans", () => {
   const lines = read("examples/billing.policy", "utf8").split(/\r?\n/);
@@ -297,21 +326,5 @@ test("mixed LF and CRLF policy preserves endings and copied source spans", () =>
     .join("");
   assert.match(source, /\r\n/);
   assert.match(source, /[^\r]\n/);
-  const result = load(source),
-    original = source.split("\n"),
-    lowered = result.code.split("\n");
-  assert.deepEqual(result.diagnostics, []);
-  assert.deepEqual(result.code.match(/\r\n|\n/g), source.match(/\r\n|\n/g));
-  assert.equal(lowered.length, original.length);
-  for (const { source: s, lowered: l } of result.segments) {
-    assert.equal(l.line, s.line);
-    assert.equal(
-      lowered[l.line - 1].slice(l.column - 1, l.column - 1 + l.length),
-      original[s.line - 1].slice(s.column - 1, s.column - 1 + s.length),
-    );
-    assert.deepEqual(sourcePosition(result.segments, l.line, l.column), {
-      line: s.line,
-      column: s.column,
-    });
-  }
+  assertProjection(source);
 });
