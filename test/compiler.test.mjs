@@ -287,3 +287,28 @@ test("lowering a CRLF policy preserves its source line count", () => {
   assert.deepEqual(result.diagnostics, []);
   assert.equal(result.code.split("\n").length, source.split("\n").length);
 });
+test("mixed LF and CRLF policy preserves endings and copied source spans", () => {
+  const lines = read("examples/billing.policy", "utf8").split(/\r?\n/);
+  const source = lines
+    .map((line, index) => line + (index < lines.length - 1 ? (index % 2 ? "\n" : "\r\n") : ""))
+    .join("");
+  assert.match(source, /\r\n/);
+  assert.match(source, /[^\r]\n/);
+  const result = load(source),
+    original = source.split("\n"),
+    lowered = result.code.split("\n");
+  assert.deepEqual(result.diagnostics, []);
+  assert.deepEqual(result.code.match(/\r\n|\n/g), source.match(/\r\n|\n/g));
+  assert.equal(lowered.length, original.length);
+  for (const { source: s, lowered: l } of result.segments) {
+    assert.equal(l.line, s.line);
+    assert.equal(
+      lowered[l.line - 1].slice(l.column - 1, l.column - 1 + l.length),
+      original[s.line - 1].slice(s.column - 1, s.column - 1 + s.length),
+    );
+    assert.deepEqual(sourcePosition(result.segments, l.line, l.column), {
+      line: s.line,
+      column: s.column,
+    });
+  }
+});
