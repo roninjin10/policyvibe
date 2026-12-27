@@ -169,12 +169,11 @@ export function checkBody(ctx, model, a) {
   }
   const offset = a.open.end,
     body = ctx.source.slice(offset, a.close.start);
-  const { tokens: toks, catchBindings, file } = bodyView(body);
+  const { tokens: toks, handlers, file } = bodyView(body);
   const env = new Map(
     a.params.map((p) => [p.name, entities.get(p.type)?.shape ?? clean]),
   );
-  for (const name of catchBindings)
-    env.set(name, { tags: ["pii", "phi", "secret"], fields: new Map() });
+  const opaque = { tags: ["pii", "phi", "secret"], fields: new Map() };
   const seen = new Set(),
     stores = new Set(),
     loaders = new Map();
@@ -244,8 +243,11 @@ export function checkBody(ctx, model, a) {
       for (const e of name.elements)
         if (ts.isBindingElement(e)) {
           const key = e.propertyName ?? e.name;
+          // Array elements are positional, so their local names are not keys.
           const v =
-            e.dotDotDotToken || ts.isComputedPropertyName(key)
+            e.dotDotDotToken ||
+            ts.isArrayBindingPattern(name) ||
+            ts.isComputedPropertyName(key)
               ? value
               : select(value, key.text);
           bind(
@@ -291,9 +293,16 @@ export function checkBody(ctx, model, a) {
     });
     return union(...xs);
   }
+  function lookup(n, scope) {
+    const pos = n.getStart(file);
+    const recovered = handlers.some(
+      (h) => h.name === n.text && pos >= h.start && pos < h.end,
+    );
+    return recovered ? opaque : (scope.get(n.text) ?? clean);
+  }
   function expr(n, scope, pc = clean) {
     if (!n) return clean;
-    if (ts.isIdentifier(n)) return scope.get(n.text) ?? clean;
+    if (ts.isIdentifier(n)) return lookup(n, scope);
     if (unwrap(n)) return expr(n.expression, scope, pc);
     if (ts.isPropertyAccessExpression(n))
       return select(expr(n.expression, scope, pc), n.name.text);

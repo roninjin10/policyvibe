@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import {
   readFileSync as read,
   writeFileSync as write,
@@ -105,6 +105,12 @@ async function main([cmd, ...args]) {
     );
     return;
   }
+  let child, interrupted;
+  const interrupt = (signal) => {
+    interrupted = signal;
+    child?.kill(signal);
+  };
+  process.on("SIGINT", interrupt).on("SIGTERM", interrupt);
   mkdirSync(root, { recursive: true });
   const dir = mkdtempSync(join(root, "work-")),
     project = join(dir, "tsconfig.json"),
@@ -140,18 +146,25 @@ async function main([cmd, ...args]) {
       dirname(fileURLToPath(import.meta.resolve("vibelang/package.json"))),
       "bin/vibelang",
     );
-    const r = spawnSync(
-      compiler,
-      [
-        "-p",
-        project,
-        "--pretty",
-        "false",
-        ...(cmd === "check" ? ["--noEmit"] : []),
-      ],
-      { encoding: "utf8" },
-    );
-    if (r.error) throw r.error;
+    const r = await new Promise((done, fail) => {
+      child = execFile(
+        compiler,
+        [
+          "-p",
+          project,
+          "--pretty",
+          "false",
+          ...(cmd === "check" ? ["--noEmit"] : []),
+        ],
+        { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
+        (error, stdout, stderr) => {
+          if (!interrupted && error && typeof error.code === "string")
+            return fail(error);
+          done({ status: error ? 1 : 0, stdout, stderr });
+        },
+      );
+    });
+    if (interrupted) return;
     const logs = (r.stdout + r.stderr).replace(
       /([^\r\n]*?\.policy\.vibe)\((\d+),(\d+)\)/g,
       (all, name, l, c) => {
@@ -185,6 +198,11 @@ async function main([cmd, ...args]) {
   } finally {
     for (const f of created) unlinkSync(f);
     rmSync(dir, { recursive: true, force: true });
+    process.off("SIGINT", interrupt).off("SIGTERM", interrupt);
+    if (interrupted) {
+      process.exitCode = 1;
+      process.kill(process.pid, interrupted);
+    }
   }
 }
 try {

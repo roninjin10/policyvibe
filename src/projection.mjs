@@ -1,6 +1,30 @@
 import { ts } from "./typescript.cjs";
 import { tokenize } from "./syntax.mjs";
 
+// A handler extends as far right as its expression does. The projected || binds
+// tighter than ?:, so include the enclosing operators that continue the handler.
+function recoveryScopes(file, bindings) {
+  const scopes = [];
+  function visit(n) {
+    const name =
+      ts.isBinaryExpression(n) && bindings.get(n.operatorToken.getStart(file));
+    if (name) {
+      let whole = n;
+      while (
+        (ts.isBinaryExpression(whole.parent) &&
+          whole.parent.operatorToken.kind !== ts.SyntaxKind.CommaToken) ||
+        (ts.isConditionalExpression(whole.parent) &&
+          whole.parent.whenTrue !== whole)
+      )
+        whole = whole.parent;
+      scopes.push({ name, start: n.operatorToken.end, end: whole.end });
+    }
+    n.forEachChild(visit);
+  }
+  if (bindings.size) visit(file);
+  return scopes;
+}
+
 // Only the analyzer sees this view. Vibe consumes the original expression verbatim.
 // Replacements retain UTF-16 offsets and all line endings.
 export function bodyView(body) {
@@ -8,7 +32,7 @@ export function bodyView(body) {
     tokens = tokenize(body),
     pairs = new Map(),
     stack = [],
-    catchBindings = [];
+    catchBindings = new Map();
   const word = (i) => tokens[i]?.text;
   function blank(t) {
     for (let j = t.start; j < t.end; j++)
@@ -37,7 +61,7 @@ export function bodyView(body) {
       ) {
         // Success and recovery are alternate values. The handler's error data
         // is opaque, since its schema can originate in a foreign service.
-        if (end === i + 3) catchBindings.push(word(i + 2));
+        if (end === i + 3) catchBindings.set(t.start, word(i + 2));
         blank(t);
         chars[t.start] = "|";
         chars[t.start + 1] = "|";
@@ -97,14 +121,11 @@ export function bodyView(body) {
       else replace(tokens[j], ",");
     }
   }
-  return {
-    tokens,
-    catchBindings,
-    file: ts.createSourceFile(
-      "body.ts",
-      chars.join(""),
-      ts.ScriptTarget.Latest,
-      true,
-    ),
-  };
+  const file = ts.createSourceFile(
+    "body.ts",
+    chars.join(""),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  return { tokens, handlers: recoveryScopes(file, catchBindings), file };
 }

@@ -6,8 +6,11 @@ import {
   writeFileSync,
   existsSync,
   rmSync,
+  readdirSync as ls,
 } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
 import { lower, sourcePosition } from "policyvibe/lower";
 import { inspect } from "../src/lower.mjs";
 
@@ -60,6 +63,112 @@ test("ordinary Vibe syntax and contextual identifiers survive byte-for-byte", ()
   assert.deepEqual(load(source).diagnostics, []);
   assert.equal(load(source).code, source);
 });
+const codes = (params, body, prefix = "") =>
+  load(
+    prefix +
+      "action f(" +
+      params +
+      ') public unaudited reason "x" {\n  ' +
+      body +
+      "\n}\n",
+  ).diagnostics.map((d) => d.code);
+test("regexp literals in operand positions keep delimiters paired", () => {
+  for (const body of [
+    'return s !== "" && /[{]/.test(s)',
+    'return s === "" || /[}]/.test(s)',
+    'return s ? /[{"]/.test(s) : false',
+    "const t = s; /[(]/.test(t)",
+    "if (s) { /[{]/.test(s) }",
+    "if (s) {} /[{]/.test(s)",
+    "return s && /=[{]/.test(s)",
+    "return `${/[{]/.test(s)}`",
+  ])
+    assert.deepEqual(codes("s: string", body), [], body);
+});
+test("division after an operand is not scanned as a regexp", () => {
+  for (const body of [
+    "return { half: n / 2 }",
+    "return match (n) { when 1: 2; default: 4; } / 2",
+    "return { half: (n + 1) / 2 }",
+    "return { half: [n][0] / 2 }",
+    "const o = { in: n }\n  return { half: o.in / 2 }",
+  ])
+    assert.deepEqual(codes("n: number", body), [], body);
+});
+test("array destructuring does not depend on binding names", () => {
+  const entity = "entity Row scoped by tenant { @pii email: string }\n";
+  for (const name of ["email", "label"]) {
+    const check = (pattern, value) =>
+      codes(
+        "row: Row",
+        "const " + pattern + " = " + value + "\n  return " + name,
+        entity,
+      );
+    assert.deepEqual(check("[" + name + "]", '["public"]'), []);
+    assert.deepEqual(check("[" + name + ' = "none"]', '["public"]'), []);
+    assert.deepEqual(check("[[" + name + "]]", '[["public"]]'), []);
+    assert.deepEqual(
+      check("{ values: [" + name + "] }", '{ values: ["public"] }'),
+      [],
+    );
+    assert.deepEqual(check("[" + name + "]", "[row.email]"), ["PV2001"]);
+  }
+});
+test("a recovery binding is visible only inside its handler", () => {
+  assert.deepEqual(
+    codes(
+      "n: number",
+      "const v = try parse(n) catch (e) => 0\n  return [v].map((e) => e + 1)",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    codes("e: number", "const v = try parse(e) catch (e) => 0\n  return e + v"),
+    [],
+  );
+  for (const handler of [
+    "e.message",
+    'n > 0 ? e.message : ""',
+    'n > 0 ? "" : e.message',
+  ])
+    assert.deepEqual(
+      codes("n: number", "return try parse(n) catch (e) => " + handler),
+      ["PV2002"],
+      handler,
+    );
+});
+for (const signal of ["SIGINT", "SIGTERM"])
+  test(signal + " during compilation removes generated files", async () => {
+    const dir = mkdtempSync("pv-interrupt-"),
+      file = dir + "/rate.policy";
+    const work = () =>
+      existsSync(".policyvibe")
+        ? ls(".policyvibe").filter((p) => p.startsWith("work-"))
+        : [];
+    try {
+      writeFileSync(file, "export function double(n:number) { return n*2 }\n");
+      const before = work(),
+        args = ["bin/policyvibe.mjs", "check", file],
+        child = spawn(process.execPath, args, {
+          stdio: "ignore",
+          timeout: 10000,
+        }),
+        exited = once(child, "exit");
+      while (
+        !existsSync(file + ".vibe") &&
+        child.exitCode === null &&
+        child.signalCode === null
+      )
+        await delay(2);
+      assert.equal(child.kill(signal), true);
+      assert.deepEqual(await exited, [null, signal]);
+      assert.equal(existsSync(file + ".vibe"), false);
+      assert.deepEqual(work(), before);
+      assert.equal(run("check", file).status, 0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 const expected = JSON.parse(read("test/rejections.json"));
 for (const [name, { code, line, column }] of Object.entries(expected))
   test("compiler rejects " + name + " at original position", () => {

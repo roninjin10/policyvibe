@@ -1,136 +1,136 @@
 {
   "cliStartup": {
-    "firstMs": 272,
+    "firstMs": 558,
     "repeatMs": [
-      139,
-      147,
-      136,
-      137,
-      145,
-      151,
-      148
+      235,
+      323,
+      308,
+      269,
+      247,
+      228,
+      239
     ],
-    "repeatMedianMs": 145
+    "repeatMedianMs": 247
   },
-  "node": "v24.22.2",
+  "node": "v26.15.1",
   "platform": "linux",
   "arch": "x64",
   "versions": {
     "vibelang": "0.0.16",
     "vibelang-runtime": "0.0.16",
-    "effect": "4.2.0",
-    "typescript": "5.9.3"
+    "effect": "4.2.1",
+    "typescript": "6.0.3"
   },
   "warmLower": {
     "billing": {
       "samples": 100,
-      "p50Ms": 2.22,
-      "p95Ms": 3.096
+      "p50Ms": 4.828,
+      "p95Ms": 6.84
     },
     "templateRejection": {
       "samples": 100,
-      "p50Ms": 0.378,
-      "p95Ms": 0.693
+      "p50Ms": 0.621,
+      "p95Ms": 1.007
     }
   },
   "commands": [
     {
       "cmd": "node bin/policyvibe.mjs check examples/billing.policy examples/healthcare.policy",
       "exit": 0,
-      "milliseconds": 586
+      "milliseconds": 1697
     },
     {
       "cmd": "node bin/policyvibe.mjs build examples/billing.policy examples/healthcare.policy",
       "exit": 0,
-      "milliseconds": 614
+      "milliseconds": 1203
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-console-leak.policy",
       "exit": 1,
-      "milliseconds": 133
+      "milliseconds": 223
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-template-leak.policy",
       "exit": 1,
-      "milliseconds": 139
+      "milliseconds": 260
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-destructure-leak.policy",
       "exit": 1,
-      "milliseconds": 161
+      "milliseconds": 297
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-object-leak.policy",
       "exit": 1,
-      "milliseconds": 135
+      "milliseconds": 230
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-pii-response.policy",
       "exit": 1,
-      "milliseconds": 150
+      "milliseconds": 253
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-secret-return-leak.policy",
       "exit": 1,
-      "milliseconds": 137
+      "milliseconds": 257
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-cross-tenant-read.policy",
       "exit": 1,
-      "milliseconds": 142
+      "milliseconds": 352
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-unscoped-store.policy",
       "exit": 1,
-      "milliseconds": 141
+      "milliseconds": 324
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-type-error-in-body.policy",
       "exit": 1,
-      "milliseconds": 530
+      "milliseconds": 1069
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-missing-requires.policy",
       "exit": 1,
-      "milliseconds": 169
+      "milliseconds": 212
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-missing-audited.policy",
       "exit": 1,
-      "milliseconds": 134
+      "milliseconds": 306
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-unknown-role.policy",
       "exit": 1,
-      "milliseconds": 135
+      "milliseconds": 219
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-phi-webhook.policy",
       "exit": 1,
-      "milliseconds": 128
+      "milliseconds": 241
     },
     {
       "cmd": "node bin/policyvibe.mjs check test/fixtures/bad-secret-vault.policy",
       "exit": 1,
-      "milliseconds": 132
+      "milliseconds": 274
     },
     {
       "cmd": "node bin/policyvibe.mjs audit-matrix --out-dir docs/evidence examples/billing.policy examples/healthcare.policy",
       "exit": 0,
-      "milliseconds": 160
+      "milliseconds": 311
     },
     {
       "cmd": "node --test --test-reporter=spec test/compiler.test.mjs test/consumer.test.mjs test/runtime.test.mjs",
       "exit": 0,
-      "milliseconds": 3115
+      "milliseconds": 9606
     },
     {
       "cmd": "node scripts/package-smoke.mjs",
       "exit": 0,
-      "milliseconds": 9511
+      "milliseconds": 20222
     }
   ],
-  "inputsSha256": "08cf2c2a8c14240077e90792efafa1e1c2f1596cf01e0e1fb3c1253263f63f3b",
-  "recordedAt": "2026-12-06T08:32:58.986Z",
+  "inputsSha256": "ee0ae0d0c3692c71abf048e533a3c6ed04389e41a4ca5c7b9d1ff5a580e5632e",
+  "recordedAt": "2026-12-27T07:44:35.490Z",
   "host": "Cloudflare Sandbox (4 vCPU)"
 }

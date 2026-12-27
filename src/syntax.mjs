@@ -5,6 +5,37 @@ const id = /^[A-Za-z_$][\w$]*$/;
 const quote = /^"(?:[^"\\]|\\.)*"$/;
 const labels = new Set(["public", "pii", "phi", "secret"]);
 
+// A slash after one of these tokens starts a regexp literal. Check a closing
+// brace separately because it can end either a block or an expression.
+const expectsOperand =
+  /^(?:=>|[=!]==?|[-+*%&|^]=?|&&=?|\|\|=?|\?\??=?|[=!~([{,;:]|return|throw|case|typeof|in|instanceof|else|try|await)$/;
+// A statement can start after a control-flow block, but a closing object
+// or a Vibe match expression can be followed by division.
+function endsControlBlock(tokens) {
+  const pairs = { "}": "{", ")": "(" };
+  let i = tokens.length - 1;
+  for (const close of ["}", ")"]) {
+    if (tokens[i]?.text !== close) return false;
+    let depth = 1;
+    while (--i >= 0) {
+      if (tokens[i].text === close) depth++;
+      if (tokens[i].text === pairs[close] && --depth === 0) break;
+    }
+    i--;
+    if (close === "}" && tokens[i]?.text === "else") return true;
+  }
+  return ["if", "while", "for"].includes(tokens[i]?.text);
+}
+const templateOpen = [K.TemplateHead, K.TemplateMiddle];
+function startsRegexp(tokens) {
+  const last = tokens.at(-1),
+    before = tokens.at(-2)?.text;
+  if (!last) return true;
+  if (last.text === "}") return endsControlBlock(tokens);
+  if (before === "." || before === "?.") return false;
+  return templateOpen.includes(last.kind) || expectsOperand.test(last.text);
+}
+
 // Rescan templates and regexp literals so braces inside either cannot terminate a body.
 export function tokenize(source) {
   const scan = ts.createScanner(
@@ -18,8 +49,8 @@ export function tokenize(source) {
   let depth = 0;
   for (let kind = scan.scan(); kind !== K.EndOfFileToken; kind = scan.scan()) {
     if (
-      kind === K.SlashToken &&
-      /^(?:|=|=>|\(|,|return|:|!|\[)$/.test(tokens.at(-1)?.text ?? "")
+      (kind === K.SlashToken || kind === K.SlashEqualsToken) &&
+      startsRegexp(tokens)
     )
       kind = scan.reScanSlashToken();
     if (kind === K.CloseBraceToken && templates.at(-1) === depth) {
