@@ -290,7 +290,10 @@ test("lowering a CRLF policy preserves its source line count", () => {
 test("mixed LF and CRLF policy preserves endings and copied source spans", () => {
   const lines = read("examples/billing.policy", "utf8").split(/\r?\n/);
   const source = lines
-    .map((line, index) => line + (index < lines.length - 1 ? (index % 2 ? "\n" : "\r\n") : ""))
+    .map(
+      (line, index) =>
+        line + (index < lines.length - 1 ? (index % 2 ? "\n" : "\r\n") : ""),
+    )
     .join("");
   assert.match(source, /\r\n/);
   assert.match(source, /[^\r]\n/);
