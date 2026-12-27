@@ -49,3 +49,13 @@ The billing example includes a refund with intent and completion records, an ID-
 Start with the field and action inventory. Every negative fixture has a recorded command, exit status, diagnostic code and source position. The report explains what the tests establish, how latency was measured and which parts of the host application remain trusted. [Security matrix](docs/evidence/matrix.md) · [Machine-readable inventory](docs/evidence/matrix.json) · [Verification report](docs/evidence/README.md)
 
 PolicyVibe is an alpha dialect. Policies, database adapters and sink implementations are trusted application code. The host supplies an authenticated principal and loads authoritative records. The language reference specifies the scope of the analyzer and the audit failure semantics. [Language reference](docs/language.md) · [Agent skill](SKILL.md)
+
+## Lowering contract
+
+The line-based [VibeLang 0.0.16 dialect types](https://raw.githubusercontent.com/roninjin10/agentvibe/69cec89fc1cc692ca13601af92d3b02a2dbd1a60/src/lowering.d.mts) are shared with AgentVibe. Refresh the exact copy from the repository root with
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/roninjin10/agentvibe/69cec89fc1cc692ca13601af92d3b02a2dbd1a60/src/lowering.d.mts -o src/lowering.d.mts
+```
+
+When upgrading the pin, review the diff and update the SHA-256 in [the lowering test](test/lowering.test.mjs). Run `npm test` to check the copy offline, typecheck the public API and verify source spans.
