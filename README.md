@@ -63,8 +63,8 @@ When upgrading the pin, review the diff and update the SHA-256 in [the lowering 
 ## Tested diagnostic
 
 <!-- smithers:examples -->
-- An action must declare a required role or public access. The compiler reports `PV1001`. [Test](test/docs.test.mjs#L23)
-<!-- tests c82e7117cf2c60bcc699c472369d4ff5b735363329f00286211ed63ee9c05276 -->
+- An action must declare a required role or public access. The compiler reports `PV1001`. [Test](https://github.com/roninjin10/policyvibe/blob/main/test/docs.test.mjs#L25)
+<!-- tests 5c2886d9e2d36da153e361d98aa9853c397bbc1cb59b7e684091f80abf1726af -->
 <!-- /smithers:examples -->
 
-[Refresh this example](https://github.com/smithersai/action/blob/95e3ad4ecaf677af14df86ef0fbb9805ea0f3a03/docs/README.md) after changing the test.
+[Refresh this example](https://github.com/smithersai/action/blob/40d0826e9f0fab38e189aa64ab8fa6a25af23303/docs/README.md) after changing the test.

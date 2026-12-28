@@ -4,7 +4,9 @@ import test from "node:test";
 import { lower } from "../src/lower.mjs";
 
 test("the documented .policy examples lower to VibeLang without diagnostics", () => {
-  const examples = readdirSync("examples").filter(name => name.endsWith(".policy"));
+  const examples = readdirSync("examples").filter((name) =>
+    name.endsWith(".policy"),
+  );
   const guide = readFileSync("README.md", "utf8");
   for (const file of ["billing.policy", "healthcare.policy"]) {
     assert.ok(guide.includes(file), "missing README example " + file);
@@ -24,6 +26,8 @@ test("Docs: An action must declare a required role or public access. The compile
   const fileName = "test/fixtures/bad-missing-requires.policy";
   const source = readFileSync(fileName, "utf8");
   const { diagnostics } = lower({ fileName, source });
-  assert.ok(diagnostics.some(d => d.code === "PV1001" && d.line === 5),
-    JSON.stringify(diagnostics));
+  assert.ok(
+    diagnostics.some((d) => d.code === "PV1001" && d.line === 5),
+    JSON.stringify(diagnostics),
+  );
 });

@@ -25,6 +25,6 @@ From this repository, invoke the CLI with `node bin/policyvibe.mjs`. Run `npm te
 ## Tested diagnostic
 
 <!-- smithers:examples -->
-- An action must declare a required role or public access. The compiler reports `PV1001`. [Test](test/docs.test.mjs#L23)
-<!-- tests c82e7117cf2c60bcc699c472369d4ff5b735363329f00286211ed63ee9c05276 -->
+- An action must declare a required role or public access. The compiler reports `PV1001`. [Test](https://github.com/roninjin10/policyvibe/blob/main/test/docs.test.mjs#L25)
+<!-- tests 5c2886d9e2d36da153e361d98aa9853c397bbc1cb59b7e684091f80abf1726af -->
 <!-- /smithers:examples -->

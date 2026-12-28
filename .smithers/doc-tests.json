@@ -1,4 +1,5 @@
 {
+  "$repository": "roninjin10/policyvibe",
   "README.md": [
     "test/docs.test.mjs"
   ],
