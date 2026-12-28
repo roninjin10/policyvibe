@@ -141,11 +141,13 @@ test("repository receives caller tenant and checks the result", async () => {
   const load = (row) =>
     billing.loadInvoice(invoice.id).pipe(
       Effect.provideService(billing.InvoiceStore, {
-        read: (tenant, id) =>
-          Effect.sync(() => {
+        row,
+        read(tenant, id) {
+          return Effect.sync(() => {
             seen.push([tenant, id]);
-            return row;
-          }),
+            return this.row;
+          });
+        },
       }),
     );
   assert.equal((await c.run(load(invoice))).success.id, invoice.id);

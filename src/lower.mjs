@@ -2,7 +2,10 @@ import { parse } from "./syntax.mjs";
 import { policyModel, checkBody } from "./flow.mjs";
 
 const lineBreak = /\r\n|[\r\n\u2028\u2029]/g;
-const q = JSON.stringify;
+const q = (value) =>
+  JSON.stringify(value)
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029");
 const capitalize = (s) => s[0].toUpperCase() + s.slice(1);
 function generate(ctx, model) {
   const { source, forms, loc } = ctx,
@@ -29,9 +32,7 @@ function generate(ctx, model) {
   if (forms.length) {
     const roles = [...model.roles.values()];
     const union = (values) =>
-      Array.from(new Set(values), (value) => JSON.stringify(value)).join(
-        " | ",
-      ) || "never";
+      Array.from(new Set(values), q).join(" | ") || "never";
     const roleTypes = roles.length
       ? "export type PolicyRole = " +
         union(roles.map((r) => r.name)) +
@@ -162,7 +163,7 @@ function generate(ctx, model) {
             id +
             ") { const store = try " +
             n +
-            "Store; return try __pv.scopedRead(store.read, id) }"
+            "Store; return try __pv.scopedRead((tenant, id) => store.read(tenant, id), id) }"
           : "";
         replace(f.close.end, f.end, suffix + repo);
         break;

@@ -56,21 +56,49 @@ export function policyModel(ctx) {
           "Console output must reject all classified values",
         );
     }
-  const tenants = of("tenant");
+  const tenants = of("tenant"),
+    values = new Set(ctx.scalarBrands),
+    types = new Set([...ctx.scalarBrands, ...entities.keys()]);
   for (const f of forms) {
     if (names.has(f.name))
       report(f.start, "PV0002", "Duplicate policy declaration " + f.name);
     names.add(f.name);
+    if (f.kind !== "tenant" && f.kind !== "sink") values.add(f.name);
   }
+  function reserve(f, name, ...spaces) {
+    if (spaces.some((space) => space.has(name))) {
+      report(f.start, "PV0002", "Duplicate generated declaration " + name);
+      return false;
+    }
+    for (const space of spaces) space.add(name);
+    return true;
+  }
+  function reserveBrand(f, name) {
+    if (reserve(f, name, types, values))
+      reserve(f, "__pv" + name + "Schema", values);
+  }
+  if (forms.length) reserve(forms[0], "__pv", values);
+  const role = of("role")[0];
+  if (role)
+    for (const name of ["PolicyRole", "PolicyPermission", "PolicyActor"])
+      reserve(role, name, types);
   if (tenants.length > 1)
     report(
       tenants[1].start,
       "PV1004",
       "Declare one tenant boundary per module",
     );
-  const tenant = tenants[0]?.name ?? "Tenant";
+  const tenant = tenants[0]?.name ?? "Tenant",
+    boundary = tenants[0] ?? of("entity").find((e) => e.scoped);
+  if (boundary) reserveBrand(boundary, tenant + "Id");
   ids.add(tenant + "Id");
   for (const e of entities.values()) {
+    reserveBrand(e, e.name + "Id");
+    reserve(e, e.name + "Classification", values);
+    if (e.scoped) {
+      reserve(e, e.name + "Store", types, values);
+      reserve(e, "load" + e.name, values);
+    }
     ids.add(e.name + "Id");
     const fields = new Set(["id", ...(e.scoped ? ["tenantId"] : [])]);
     for (const f of e.fields) {

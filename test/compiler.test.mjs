@@ -13,6 +13,7 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { lower, sourcePosition } from "policyvibe/lower";
 import { inspect } from "../src/lower.mjs";
+import { hasDiagnostic, main } from "../bin/policyvibe.mjs";
 
 const run = (...args) =>
   spawnSync(process.execPath, ["bin/policyvibe.mjs", ...args], {
@@ -104,6 +105,10 @@ const codes = (params, body, prefix = "") =>
       "\n}\n",
   ).diagnostics.map((d) => d.code);
 test("regexp literals in operand positions keep delimiters paired", () => {
+  for (const operator of ["<", ">", "<=", ">="]) {
+    const body = `return n ${operator} /[}]/.source.length`;
+    assert.deepEqual(codes("n: number", body), [], body);
+  }
   for (const body of [
     'return s !== "" && /[{]/.test(s)',
     'return s === "" || /[}]/.test(s)',
@@ -177,6 +182,25 @@ test("a recovery binding is visible only inside its handler", () => {
       handler,
     );
 });
+test("a missing temporary file preserves compiler failure and permits retry", async (t) => {
+  const dir = mkdtempSync("pv-cleanup-"),
+    a = dir + "/a.policy",
+    b = dir + "/b.policy";
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const file of [a, b])
+    writeFileSync(file, "export const value = 1\n");
+  const compile = (command, args, options, done) => {
+    assert.ok(existsSync(b + ".vibe"));
+    rmSync(a + ".vibe");
+    setImmediate(done, { code: 1 }, "", "controlled compiler failure");
+  };
+  await assert.rejects(main(["check", a, b], compile), {
+    message: "controlled compiler failure",
+  });
+  assert.equal(existsSync(b + ".vibe"), false);
+  const retry = run("check", a, b);
+  assert.equal(retry.status, 0, retry.stderr);
+});
 for (const signal of ["SIGINT", "SIGTERM"])
   test(signal + " during compilation removes generated files", async () => {
     const dir = mkdtempSync("pv-interrupt-"),
@@ -209,6 +233,21 @@ for (const signal of ["SIGINT", "SIGTERM"])
       rmSync(dir, { recursive: true, force: true });
     }
   });
+test("diagnostic code and exact position must match on one line", () => {
+  const matches = (log) =>
+    hasDiagnostic(log, "a.policy", { line: 2, column: 1, code: "PV1001" });
+  assert.ok(matches("a.policy:2:1 - PV1001 missing role"));
+  assert.ok(!matches("a.policy:2:12 - PV1001 missing role"));
+  assert.ok(!matches("a.policy:2:1 - PV1002 audit\na.policy:3:1 - PV1001 role"));
+  assert.ok(!matches("a.policy:2:1 - PV10010 other"));
+  assert.ok(
+    hasDiagnostic("a.policy:2:1: error TS2322: mismatch", "a.policy", {
+      line: 2,
+      column: 1,
+      code: "TS2322",
+    }),
+  );
+});
 const expected = JSON.parse(read("test/rejections.json"));
 for (const [name, { code, line, column }] of Object.entries(expected))
   test("compiler rejects " + name + " at original position", () => {
@@ -226,8 +265,7 @@ for (const [name, { code, line, column }] of Object.entries(expected))
     } else {
       const r = run("check", file);
       assert.equal(r.status, 1);
-      assert.ok(r.stderr.includes(file + ":" + line + ":" + column), r.stderr);
-      assert.ok(r.stderr.includes(code), r.stderr);
+      assert.ok(hasDiagnostic(r.stderr, file, { code, line, column }), r.stderr);
     }
   });
 test("the matrix includes transitive permissions and scoped targets", () => {
@@ -243,6 +281,21 @@ test("the matrix includes transitive permissions and scoped targets", () => {
     "secret",
   );
   assert.equal(m.redactors[0].from, "pii");
+});
+test("generated declarations cannot collide with policy names", () => {
+  for (const source of [
+    "entity Tenant scoped by tenant {}",
+    "global entity Tenant {}\nentity Row scoped by tenant {}",
+    "entity Row scoped by tenant {}\nentity RowId scoped by tenant {}",
+    "role loadRow\nentity Row scoped by tenant {}",
+    "brand RowId = string\nentity Row scoped by tenant {}",
+  ]) {
+    const result = load(source);
+    assert.ok(result.diagnostics.some((d) => d.code === "PV0002"), source);
+    assert.equal(result.code, "");
+    assert.deepEqual(result.segments, []);
+  }
+  assert.deepEqual(load("global entity Tenant {}").diagnostics, []);
 });
 test("role cycles and duplicate policy clauses are rejected", () => {
   assert.ok(
@@ -307,6 +360,16 @@ test("relative imports resolve and compilation preserves an existing sibling", (
     assert.equal(existsSync(library + ".vibe"), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("escaped permission separators preserve lines and values", () => {
+  for (const escape of ["\\u2028", "\\u2029"]) {
+    const permission = `"a${escape}b"`;
+    const { code } = assertProjection(
+      `role R grants ${permission}\nconst keep = true`,
+    );
+    assert.equal(code.split(permission).length, 3);
   }
 });
 

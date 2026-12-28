@@ -4,7 +4,6 @@ import {
   readFileSync as read,
   writeFileSync as write,
   mkdirSync,
-  unlinkSync,
   existsSync,
   mkdtempSync,
   rmSync,
@@ -38,7 +37,15 @@ function composeMap(path, input, sourcePosition) {
   m.mappings = encode(lines);
   write(path, JSON.stringify(m));
 }
-async function main([cmd, ...args]) {
+export function hasDiagnostic(log, file, { line, column, code }) {
+  const location = RegExp.escape(`${file}:${line}:${column}`);
+  return new RegExp(
+    `^${location}(?: - |: )(?:error )?${RegExp.escape(code)}(?=[: \\t]|$)`,
+    "m",
+  ).test(log);
+}
+
+export async function main([cmd, ...args], execute = execFile) {
   if (!cmd || ["-h", "--help", "help"].includes(cmd)) return console.log(usage);
   if (cmd === "prompt")
     return process.stdout.write(read(new URL("../SKILL.md", import.meta.url)));
@@ -110,11 +117,12 @@ async function main([cmd, ...args]) {
     interrupted = signal;
     child?.kill(signal);
   };
-  process.on("SIGINT", interrupt).on("SIGTERM", interrupt);
   mkdirSync(root, { recursive: true });
   const dir = mkdtempSync(join(root, "work-")),
     project = join(dir, "tsconfig.json"),
     created = [];
+  let failed = false;
+  process.on("SIGINT", interrupt).on("SIGTERM", interrupt);
   try {
     for (const f of inputs) {
       write(f.temp, f.code, { flag: "wx" });
@@ -147,7 +155,7 @@ async function main([cmd, ...args]) {
       "bin/vibelang",
     );
     const r = await new Promise((done, fail) => {
-      child = execFile(
+      child = execute(
         compiler,
         [
           "-p",
@@ -195,19 +203,30 @@ async function main([cmd, ...args]) {
         console.log(relative(".", js));
       } else console.log("checked", f.file);
     }
+  } catch (error) {
+    failed = true;
+    throw error;
   } finally {
-    for (const f of created) unlinkSync(f);
-    rmSync(dir, { recursive: true, force: true });
+    let cleanupError;
+    for (const path of [...created, dir]) {
+      try {
+        rmSync(path, { recursive: path === dir, force: true });
+      } catch (error) {
+        cleanupError ??= error;
+      }
+    }
     process.off("SIGINT", interrupt).off("SIGTERM", interrupt);
     if (interrupted) {
       process.exitCode = 1;
       process.kill(process.pid, interrupted);
-    }
+    } else if (!failed && cleanupError) throw cleanupError;
   }
 }
-try {
-  await main(process.argv.slice(2));
-} catch (e) {
-  console.error(e.message);
-  process.exitCode = 1;
+if (import.meta.main) {
+  try {
+    await main(process.argv.slice(2));
+  } catch (e) {
+    console.error(e.message);
+    process.exitCode = 1;
+  }
 }

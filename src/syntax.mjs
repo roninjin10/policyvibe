@@ -8,7 +8,7 @@ const labels = new Set(["public", "pii", "phi", "secret"]);
 // A slash after one of these tokens starts a regexp literal. Check a closing
 // brace separately because it can end either a block or an expression.
 const expectsOperand =
-  /^(?:=>|[=!]==?|[-+*%&|^]=?|&&=?|\|\|=?|\?\??=?|[=!~([{,;:]|return|throw|case|typeof|in|instanceof|else|try|await)$/;
+  /^(?:=>|[=!]==?|[<>]=?|[-+*%&|^]=?|&&=?|\|\|=?|\?\??=?|[=!~([{,;:]|return|throw|case|typeof|in|instanceof|else|try|await)$/;
 // A statement can start after a control-flow block, but a closing object
 // or a Vibe match expression can be followed by division.
 function endsControlBlock(tokens) {

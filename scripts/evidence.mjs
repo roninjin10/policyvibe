@@ -11,6 +11,7 @@ import {
 import { performance } from "node:perf_hooks";
 import { createHash } from "node:crypto";
 import { lower } from "policyvibe/lower";
+import { hasDiagnostic } from "../bin/policyvibe.mjs";
 
 const root = "docs/evidence",
   files = ["examples/billing.policy", "examples/healthcare.policy"];
@@ -43,8 +44,7 @@ let bad = "";
 for (const [name, { code, line, column }] of Object.entries(cases)) {
   const file = "test/fixtures/bad-" + name + ".policy",
     log = run([...cli, "check", file], 1);
-  if (!log.includes(code) || !log.includes(file + ":" + line + ":" + column))
-    throw Error(log);
+  if (!hasDiagnostic(log, file, { code, line, column })) throw Error(log);
   bad += log + "\n";
 }
 write(root + "/rejections.log", bad);
