@@ -93,7 +93,7 @@ Expected authorization errors are `Unauthenticated`, `Forbidden` and `CrossTenan
 
 ## Compiler and TypeScript integration
 
-`import { lower } from "policyvibe/lower"` exposes the synchronous VIP-84 interface. Pass `{fileName, source}`. A valid result has `code`, `diagnostics: []` and copied-text `segments`. An invalid result has empty code and source-addressed diagnostics. Span lines and UTF-16 columns are one-based. Generated glue maps to column one on its source line.
+`import { lower } from "policyvibe/lower"` exposes the synchronous VIP-84 interface. Pass `{fileName, source}`. A valid result has `code`, `diagnostics: []` and copied-text `segments`. An invalid result has empty code and source-addressed diagnostics. Span lines and UTF-16 columns are one-based. Lowering preserves LF, CR, CRLF, U+2028 and U+2029 line endings, counting CRLF as one break. Generated glue maps to column one on its source line.
 
 The CLI materializes exclusive, temporary `.policy.vibe` siblings to preserve relative imports, runs the pinned native compiler, then removes only the files it created. For related policy modules, import the sibling `./name.policy.vibe` and pass both source files to the CLI. Import ordinary TS or Vibe modules normally. Use the generated `.policy.js` from ordinary TypeScript. Stock `tsc` resolves its sibling `.d.ts`. The Vibe compiler also produces `.d.vibe.ts` sidecars. Source maps compose Vibe's emitted positions with the policy segments. [Executable TS consumer](../examples/saas-ts-consumer/receipt.ts)
 

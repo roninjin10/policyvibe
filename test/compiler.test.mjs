@@ -21,10 +21,11 @@ const run = (...args) =>
 const load = (s) => lower({ fileName: "sample.policy", source: s });
 function assertProjection(source) {
   const result = load(source),
-    original = source.split(/\r?\n/),
-    lowered = result.code.split(/\r?\n/);
+    lineBreak = /\r\n|[\r\n\u2028\u2029]/g,
+    original = source.split(lineBreak),
+    lowered = result.code.split(lineBreak);
   assert.deepEqual(result.diagnostics, []);
-  assert.deepEqual(result.code.match(/\r?\n/g), source.match(/\r?\n/g));
+  assert.deepEqual(result.code.match(lineBreak), source.match(lineBreak));
   assert.equal(lowered.length, original.length);
   assert.ok(result.segments.length > 0);
   for (const { source: s, lowered: l } of result.segments) {
@@ -307,6 +308,22 @@ test("relative imports resolve and compilation preserves an existing sibling", (
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("action headers and copied bodies retain ECMAScript line breaks", () => {
+  for (const end of ["\r", "\n", "\r\n", "\u2028", "\u2029"]) {
+    const body = 'public unaudited reason "health" { return true }';
+    const source = ["action ping()", body, "const ok = true;"].join(end);
+    const { code, segments } = assertProjection(source);
+    const column = code.split(end)[1].indexOf("return") + 1;
+    assert.deepEqual(sourcePosition(segments, 2, column), {
+      line: 2,
+      column: body.indexOf("return") + 1,
+    });
+  }
+  assertProjection(
+    'action ping()\rpublic\nunaudited reason "health" { return true }',
+  );
 });
 
 test("lowering a CRLF policy preserves endings and copied source spans", () => {

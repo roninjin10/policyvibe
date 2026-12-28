@@ -1,14 +1,19 @@
 import { parse } from "./syntax.mjs";
 import { policyModel, checkBody } from "./flow.mjs";
 
+const lineBreak = /\r\n|[\r\n\u2028\u2029]/g;
 const q = JSON.stringify;
 const capitalize = (s) => s[0].toUpperCase() + s.slice(1);
 function generate(ctx, model) {
   const { source, forms, loc } = ctx,
     edits = [];
   const replace = (start, end, text) => {
-    const newlines = source.slice(start, end).match(/\r?\n/g) ?? [];
-    edits.push({ start, end, text: newlines.join("") + text });
+    const newlines = source.slice(start, end).match(lineBreak) ?? [];
+    // Removing intervening syntax must not merge separate CR and LF lines.
+    const prefix = newlines
+      .map((e, i) => (e === "\n" && newlines[i - 1] === "\r" ? " \n" : e))
+      .join("");
+    edits.push({ start, end, text: prefix + text });
   };
   const tenantId = model.tenant + "Id";
   const brandDecl = (id, refined = false) =>
@@ -210,14 +215,14 @@ function generate(ctx, model) {
     col = 1;
   const segments = [];
   function append(text, copied) {
-    const chunks = text.split("\n");
+    const chunks = text.split(lineBreak);
     const start = copied === undefined ? null : loc(copied);
     for (let i = 0; i < chunks.length; i++) {
       if (i) {
         line++;
         col = 1;
       }
-      const length = chunks[i].replace(/\r$/, "").length;
+      const length = chunks[i].length;
       if (start && length)
         segments.push({
           lowered: { line, column: col, length },
@@ -227,7 +232,7 @@ function generate(ctx, model) {
             length,
           },
         });
-      col += chunks[i].length;
+      col += length;
     }
     code += text;
   }
