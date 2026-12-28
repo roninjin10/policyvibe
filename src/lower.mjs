@@ -215,6 +215,8 @@ function generate(ctx, model) {
     col = 1;
   const segments = [];
   function append(text, copied) {
+    // An edit boundary can bring two previously separate line breaks together.
+    if (code.endsWith("\r") && text.startsWith("\n")) code += " ";
     const chunks = text.split(lineBreak);
     const start = copied === undefined ? null : loc(copied);
     for (let i = 0; i < chunks.length; i++) {

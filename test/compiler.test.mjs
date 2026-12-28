@@ -326,6 +326,10 @@ test("action headers and copied bodies retain ECMAScript line breaks", () => {
   );
 });
 
+test("a copied CR and the first LF in a replacement stay on separate lines", () => {
+  assertProjection('tenant Org\rrole Admin grants\n"read"\nconst ok = true');
+});
+
 test("lowering a CRLF policy preserves endings and copied source spans", () => {
   const source = read("examples/billing.policy", "utf8").replace(
     /\r?\n/g,
