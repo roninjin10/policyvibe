@@ -102,3 +102,10 @@ VIP-84 is a proposal. Version 0.0.16 uses this CLI build step. The lowerer follo
 ## Assurance boundary
 
 PolicyVibe checks explicit data flows in declared actions within one policy module. A classification is as accurate as its declaration. Plain Vibe helpers, foreign code, supplied services, the identity provider and authors of sink contracts are trusted. Their implementations require review, especially if they can issue independent database queries or decode confidential data. The checker supplies no whole-program proof against hostile JavaScript, reflective access, covert channels, malicious adapters or deliberately weakened declarations. The matrix records the policy implemented by the checked modules. Organizational controls and compliance certification require independent evidence.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- An action must declare a required role or public access. The compiler reports `PV1001`. [Test](../test/docs.test.mjs#L23)
+<!-- tests c82e7117cf2c60bcc699c472369d4ff5b735363329f00286211ed63ee9c05276 -->
+<!-- /smithers:examples -->

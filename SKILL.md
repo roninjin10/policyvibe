@@ -21,3 +21,10 @@ action receipt(invoice: Invoice) requires role "receipt.read" audited as "invoic
 - Keep the body in ordinary Vibe syntax. Run `policyvibe check file.policy` after an edit. The original source position identifies the failing expression. For `PV2003`, isolate a computation on public values so the analyzer can follow the boundary.
 
 From this repository, invoke the CLI with `node bin/policyvibe.mjs`. Run `npm test` to exercise the generated code and `npm run evidence` to refresh the audit inventory and rejection transcripts. For grammar, trusted adapter responsibilities and error codes, read the [language reference](docs/language.md).
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- An action must declare a required role or public access. The compiler reports `PV1001`. [Test](test/docs.test.mjs#L23)
+<!-- tests c82e7117cf2c60bcc699c472369d4ff5b735363329f00286211ed63ee9c05276 -->
+<!-- /smithers:examples -->

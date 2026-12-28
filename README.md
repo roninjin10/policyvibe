@@ -59,3 +59,12 @@ curl -fsSL https://raw.githubusercontent.com/roninjin10/agentvibe/69cec89fc1cc69
 ```
 
 When upgrading the pin, review the diff and update the SHA-256 in [the lowering test](test/lowering.test.mjs). Run `npm test` to check the copy offline, typecheck the public API and verify source spans.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- An action must declare a required role or public access. The compiler reports `PV1001`. [Test](test/docs.test.mjs#L23)
+<!-- tests c82e7117cf2c60bcc699c472369d4ff5b735363329f00286211ed63ee9c05276 -->
+<!-- /smithers:examples -->
+
+[Refresh this example](https://github.com/smithersai/action/blob/95e3ad4ecaf677af14df86ef0fbb9805ea0f3a03/docs/README.md) after changing the test.
