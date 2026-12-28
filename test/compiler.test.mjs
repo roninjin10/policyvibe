@@ -187,8 +187,7 @@ test("a missing temporary file preserves compiler failure and permits retry", as
     a = dir + "/a.policy",
     b = dir + "/b.policy";
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const file of [a, b])
-    writeFileSync(file, "export const value = 1\n");
+  for (const file of [a, b]) writeFileSync(file, "export const value = 1\n");
   const compile = (command, args, options, done) => {
     assert.ok(existsSync(b + ".vibe"));
     rmSync(a + ".vibe");
@@ -238,7 +237,9 @@ test("diagnostic code and exact position must match on one line", () => {
     hasDiagnostic(log, "a.policy", { line: 2, column: 1, code: "PV1001" });
   assert.ok(matches("a.policy:2:1 - PV1001 missing role"));
   assert.ok(!matches("a.policy:2:12 - PV1001 missing role"));
-  assert.ok(!matches("a.policy:2:1 - PV1002 audit\na.policy:3:1 - PV1001 role"));
+  assert.ok(
+    !matches("a.policy:2:1 - PV1002 audit\na.policy:3:1 - PV1001 role"),
+  );
   assert.ok(!matches("a.policy:2:1 - PV10010 other"));
   assert.ok(
     hasDiagnostic("a.policy:2:1: error TS2322: mismatch", "a.policy", {
@@ -265,7 +266,10 @@ for (const [name, { code, line, column }] of Object.entries(expected))
     } else {
       const r = run("check", file);
       assert.equal(r.status, 1);
-      assert.ok(hasDiagnostic(r.stderr, file, { code, line, column }), r.stderr);
+      assert.ok(
+        hasDiagnostic(r.stderr, file, { code, line, column }),
+        r.stderr,
+      );
     }
   });
 test("the matrix includes transitive permissions and scoped targets", () => {
@@ -291,7 +295,10 @@ test("generated declarations cannot collide with policy names", () => {
     "brand RowId = string\nentity Row scoped by tenant {}",
   ]) {
     const result = load(source);
-    assert.ok(result.diagnostics.some((d) => d.code === "PV0002"), source);
+    assert.ok(
+      result.diagnostics.some((d) => d.code === "PV0002"),
+      source,
+    );
     assert.equal(result.code, "");
     assert.deepEqual(result.segments, []);
   }
