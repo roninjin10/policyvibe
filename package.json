@@ -32,6 +32,7 @@
     "node": ">=26.15.1"
   },
   "scripts": {
+    "bench": "node bench/lower.mjs",
     "prepare": "vibe -p tsconfig.json",
     "build": "vibe -p tsconfig.json && node bin/policyvibe.mjs build examples/*.policy",
     "test": "npm run build && tsc --ignoreConfig --strict --module nodenext --target es2023 --noEmit test/lowering-consumer.ts && node --test test/*.test.mjs",

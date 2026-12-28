@@ -73,14 +73,12 @@ export function tokenize(source) {
 export function parse(input) {
   const { source } = input,
     tokens = tokenize(source);
-  const file = ts.createSourceFile(
-    input.fileName,
-    source,
-    ts.ScriptTarget.Latest,
-    false,
-  );
+  // Only source coordinates are needed here. Avoid parsing the entire policy
+  // as TypeScript before analyzing the individual action bodies.
+  const starts = ts.computeLineStarts(source);
   const loc = (pos) => {
-    const { line, character } = file.getLineAndCharacterOfPosition(
+    const { line, character } = ts.computeLineAndCharacterOfPosition(
+      starts,
       Math.min(pos, source.length),
     );
     return { line: line + 1, column: character + 1 };
